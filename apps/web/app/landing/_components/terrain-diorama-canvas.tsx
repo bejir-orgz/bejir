@@ -53,6 +53,7 @@ export function TerrainDioramaCanvas({
   mode,
   targetPose,
   waterRiseM,
+  weatherIntensity = 0,
   pins,
   showEvacRoute,
   allowDragOrbit = false,
@@ -64,6 +65,7 @@ export function TerrainDioramaCanvas({
   mode: DioramaLayerMode;
   targetPose: DioramaCameraPose;
   waterRiseM: number;
+  weatherIntensity?: number;
   pins: DioramaCalloutPin[];
   showEvacRoute?: boolean;
   allowDragOrbit?: boolean;
@@ -76,6 +78,7 @@ export function TerrainDioramaCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const routeCasingRef = useRef<SVGPathElement>(null);
   const routeStrokeRef = useRef<SVGPathElement>(null);
+  const routeFlowRef = useRef<SVGPathElement>(null);
   const pinElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const reduced = useReducedMotion();
@@ -90,6 +93,7 @@ export function TerrainDioramaCanvas({
     mode,
     pose: targetPose,
     waterRiseM,
+    weatherIntensity,
     showEvacRoute: Boolean(showEvacRoute),
     pins,
     paused: Boolean(paused || externalPaused || reduced),
@@ -100,11 +104,12 @@ export function TerrainDioramaCanvas({
       mode,
       pose: targetPose,
       waterRiseM,
+      weatherIntensity,
       showEvacRoute: Boolean(showEvacRoute),
       pins,
       paused: Boolean(paused || externalPaused || reduced),
     };
-  }, [mode, targetPose, waterRiseM, showEvacRoute, pins, paused, externalPaused, reduced]);
+  }, [mode, targetPose, waterRiseM, weatherIntensity, showEvacRoute, pins, paused, externalPaused, reduced]);
 
   useEffect(() => {
     let active = true;
@@ -139,6 +144,7 @@ export function TerrainDioramaCanvas({
 
     const currentPose: DioramaCameraPose = { ...targetRef.current.pose };
     let currentWater = targetRef.current.waterRiseM;
+    let currentStorm = targetRef.current.weatherIntensity;
 
     const syncSize = () => {
       const rect = wrap.getBoundingClientRect();
@@ -169,10 +175,12 @@ export function TerrainDioramaCanvas({
 
       const casing = routeCasingRef.current;
       const stroke = routeStrokeRef.current;
+      const flow = routeFlowRef.current;
       if (casing && stroke) {
         if (!targetRef.current.showEvacRoute) {
           casing.setAttribute("d", "");
           stroke.setAttribute("d", "");
+          if (flow) flow.setAttribute("d", "");
         } else {
           const [bx, by] = grid.meta.anchors.basin;
           const [ex, ey] = grid.meta.anchors.evacSafe;
@@ -192,6 +200,7 @@ export function TerrainDioramaCanvas({
           }
           casing.setAttribute("d", d);
           stroke.setAttribute("d", d);
+          if (flow) flow.setAttribute("d", d);
         }
       }
     };
@@ -217,12 +226,14 @@ export function TerrainDioramaCanvas({
       currentPose.panX += (tState.pose.panX - currentPose.panX) * smooth;
       currentPose.panZ += (tState.pose.panZ - currentPose.panZ) * smooth;
       currentWater += (tState.waterRiseM - currentWater) * smooth;
+      currentStorm += (tState.weatherIntensity - currentStorm) * smooth;
 
       const mvp = renderer.render({
         mode: tState.mode,
         pose: currentPose,
         waterRiseM: currentWater,
         timeSec: elapsedSec,
+        stormIntensity: currentStorm,
       });
       syncOverlays(mvp);
 
@@ -230,7 +241,8 @@ export function TerrainDioramaCanvas({
         const needsSettle =
           Math.abs(goalYaw - currentPose.yawDeg) > 0.08 ||
           Math.abs(tState.pose.pitchDeg - currentPose.pitchDeg) > 0.08 ||
-          Math.abs(tState.waterRiseM - currentWater) > 0.03;
+          Math.abs(tState.waterRiseM - currentWater) > 0.03 ||
+          Math.abs(tState.weatherIntensity - currentStorm) > 0.02;
         if (!isStatic || needsSettle) {
           rafId = window.requestAnimationFrame(drawFrame);
         } else {
@@ -294,10 +306,10 @@ export function TerrainDioramaCanvas({
     };
   }, [grid]);
 
-  // Wake renderer cleanly whenever mode, camera pose, water level, or pause state changes.
+  // Wake renderer cleanly whenever mode, camera pose, water level, weather, or pause state changes.
   useEffect(() => {
     wrapRef.current?.dispatchEvent(new CustomEvent("diorama-sync"));
-  }, [mode, targetPose, waterRiseM, showEvacRoute, paused, externalPaused, reduced]);
+  }, [mode, targetPose, waterRiseM, weatherIntensity, showEvacRoute, paused, externalPaused, reduced]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!allowDragOrbit || event.button !== 0) return;
@@ -345,7 +357,24 @@ export function TerrainDioramaCanvas({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      <canvas ref={canvasRef} className={styles.dioramaCanvas} role="img" aria-label={ariaLabel} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
+        style={{
+          opacity: clampNumber(weatherIntensity, 0, 1) * 0.62,
+          background: "linear-gradient(180deg, rgba(71, 101, 138, 0.45) 0%, rgba(148, 179, 212, 0.24) 55%, rgba(219, 234, 254, 0) 100%)",
+        }}
+      />
+
+      <canvas ref={canvasRef} className={`${styles.dioramaCanvas} relative z-1`} role="img" aria-label={ariaLabel} />
+
+      {weatherIntensity >= 0.28 && !paused && !externalPaused && (
+        <div
+          aria-hidden="true"
+          className="gis-rain-curtain pointer-events-none absolute inset-x-0 top-0 z-2 h-[78%] transition-opacity duration-300"
+          style={{ opacity: clampNumber((weatherIntensity - 0.28) / 0.72 * 0.65, 0, 0.65) }}
+        />
+      )}
 
       <svg className={styles.dioramaOverlaySvg} aria-hidden="true">
         <path
@@ -365,6 +394,16 @@ export function TerrainDioramaCanvas({
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeDasharray="7 5"
+        />
+        <path
+          ref={routeFlowRef}
+          className="gis-route-flow-overlay"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeOpacity={0.78}
         />
       </svg>
 

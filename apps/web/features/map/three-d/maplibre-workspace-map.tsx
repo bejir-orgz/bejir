@@ -9,7 +9,7 @@ import type {
   MapMouseEvent,
   Popup,
 } from "maplibre-gl";
-import type { Feature, FeatureCollection, Geometry, MultiLineString, MultiPolygon, Polygon } from "geojson";
+import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from "geojson";
 import {
   IconCompass,
   IconCurrentLocation,
@@ -18,21 +18,29 @@ import {
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { westJavaBasemap } from "../basemap";
-import type { MapEngineMode } from "./webgl-support";
+import { westJavaBoundary, westJavaBoundaryColor, westJavaBoundaryWidth } from "../west-java-boundary";
 import {
   ensureContourProtocol,
   installNatural3DLayers,
   MAPLIBRE_IDS,
   OPENFREEMAP_LIBERTY_STYLE,
 } from "./natural-style";
+import { buildSpotlightMaskCollection, resolveSimulationAtmosphere } from "./sim-atmosphere";
+import { buildMapHoverCardElement } from "../hover-tooltip";
 import type { ThematicCollection, ThematicProperties } from "@/features/geography/thematic-geometry";
 import { isRegionSelected } from "@/features/webgis/region-tree";
 import { landCoverColor } from "@/features/geography/land-cover-colors";
 import { classColors, classLabels } from "@/features/geography/aggregation";
 import type { EvacuationSite } from "@/features/evacuation/types";
-import { fetchNearestEvacuationSite, formatStraightDistance } from "@/features/evacuation/nearby-fallback";
-import { riverViewportStatusMessage, type RiverViewportStatus } from "@/features/rivers/data";
-import type { RiverProperties } from "@/features/rivers/types";
+import { EVACUATION_CATEGORY_META, registerEvacuationIcons } from "@/features/evacuation/category-icons";
+import {
+  fetchNearestEvacuationSite,
+  formatStraightDistance,
+  normalizeEvacuationCategory,
+} from "@/features/evacuation/nearby-fallback";
+import { riverTileMaxZoom, riverTileMinZoom, riverTileTemplate, riverVillageStatus } from "@/features/rivers/tiles";
+import type { RiverMode } from "@/features/rivers/use-river-mode";
+import { riverViewportLoader } from "@/features/rivers/viewport";
 import { requestBackend } from "@/lib/api/client";
 import type { RouteRequest, RouteResponse } from "@/lib/api/schemas";
 import { useRegionSelection } from "@/features/regions/region-selection";
@@ -110,20 +118,21 @@ function thematicFillColor(id: string, row: ThematicProperties, range: [number, 
     : `hsl(215 80% ${92 - ratio * 57}%)`;
 }
 
-function thematicTooltipText(id: string, row: ThematicProperties): string {
-  const value =
-    id === "susceptibility"
-      ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
-      : id === "land-cover"
-        ? row.landcover_dominan || "—"
-        : id === "dem"
-          ? row.mean_elevasi_m == null
-            ? "—"
-            : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`
-          : row.mean_hujan_mm == null
-            ? "—"
-            : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm`;
-  return `Kecamatan ${row.district_name || row.district_id} · ${thematicLabels[id]}: ${value}`;
+function thematicValueText(id: string, row: ThematicProperties): string {
+  if (id === "susceptibility") {
+    return classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "-";
+  }
+  if (id === "land-cover") {
+    return row.landcover_dominan || "-";
+  }
+  if (id === "dem") {
+    return row.mean_elevasi_m == null
+      ? "-"
+      : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mdpl`;
+  }
+  return row.mean_hujan_mm == null
+    ? "-"
+    : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm/thn`;
 }
 
 function isGeoJsonSource(source: unknown): source is GeoJSONSource {
@@ -187,9 +196,23 @@ interface DebrisParticle {
   tier: 2 | 3;
 }
 
+const defaultPitch = 32;
+const maxPitch = 68;
+const defaultMinZoom = 4;
+const [[south, west], [north, east]] = westJavaBasemap.bounds;
+const provinceBounds: LngLatBoundsLike = [[west, south], [east, north]];
+const [[panSouth, panWest], [panNorth, panEast]] = westJavaBasemap.panBounds;
+const panBounds: LngLatBoundsLike = [[panWest, panSouth], [panEast, panNorth]];
+const provincePadding = 28;
+const mercatorTileSize = 512;
+const basemaps = [
+  { id: "terrain", label: "Terrain" },
+  { id: "street", label: "Peta Jalan" },
+  { id: "satellite", label: "Satelit" },
+] as const;
+
 export function MapLibreWorkspaceMap({
-  engineMode,
-  onEngineModeChange,
+  onClassicFallback,
   layerIds,
   regionIds,
   evacuationSites,
@@ -210,11 +233,11 @@ export function MapLibreWorkspaceMap({
   onThematicStatus,
   onRegionStatus,
   onRiverStatus,
+  riverMode,
   onRouteStatus,
   onSimStatus,
 }: {
-  engineMode: "3d-natural" | "3d-satellite";
-  onEngineModeChange: (mode: MapEngineMode) => void;
+  onClassicFallback: () => void;
   layerIds: string[];
   regionIds: string[];
   evacuationSites: EvacuationSite[];
@@ -235,30 +258,42 @@ export function MapLibreWorkspaceMap({
   onThematicStatus: (status: { message: string; retry?: () => void } | undefined) => void;
   onRegionStatus: (status: { message: string } | undefined) => void;
   onRiverStatus: (status: { message: string; retry?: () => void } | undefined) => void;
+  riverMode?: RiverMode;
   onRouteStatus: (status: { message: string } | undefined) => void;
   onSimStatus: (status: { message: string; retry?: () => void } | undefined) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const metadataRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const libertyLayerIdsRef = useRef<string[]>([]);
   const popupRef = useRef<Popup | null>(null);
   const simCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const routeOverlayRef = useRef<ProjectedRouteOverlay | null>(null);
   const routeCasingPathRef = useRef<SVGPathElement | null>(null);
   const routeStrokePathRef = useRef<SVGPathElement | null>(null);
+  const routeFlowPathRef = useRef<SVGPathElement | null>(null);
   const routeOriginCircleRef = useRef<SVGCircleElement | null>(null);
+  const routeOriginPulseRef = useRef<SVGCircleElement | null>(null);
   const routeDestGroupRef = useRef<SVGGElement | null>(null);
   const routeDestCircleRef = useRef<SVGCircleElement | null>(null);
+  const routeDestPulseRef = useRef<SVGCircleElement | null>(null);
   const routeDestLabelRef = useRef<SVGTextElement | null>(null);
   const routeDestPillRef = useRef<SVGRectElement | null>(null);
   const syncRouteOverlayRef = useRef<() => void>(() => {});
+  const triggerRouteRevealRef = useRef<() => void>(() => {});
+  const basemapGroupRef = useRef<HTMLDivElement | null>(null);
+  const basemapBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const revealStartRef = useRef<number>(0);
   const lastRegionKeyRef = useRef<string | null>(null);
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [zoom, setZoom] = useState(8);
-  const [pitch, setPitch] = useState(32);
+  const [minZoom, setMinZoom] = useState(defaultMinZoom);
   const [bearing, setBearing] = useState(0);
+  const [basemap, setBasemap] = useState<(typeof basemaps)[number]["id"]>("terrain");
+  const [basemapPill, setBasemapPill] = useState<{ left: number; width: number } | null>(null);
+  const [is3d, setIs3d] = useState(true);
   const [showContours, setShowContours] = useState(true);
   const [showBuildings3d, setShowBuildings3d] = useState(true);
 
@@ -299,31 +334,46 @@ export function MapLibreWorkspaceMap({
         if (cancelled || !containerRef.current) return;
 
         const demSource = ensureContourProtocol(maplibregl);
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const initialPitch = reduced ? 0 : 32;
-
         const instance = new maplibregl.Map({
           container: containerRef.current,
           style: OPENFREEMAP_LIBERTY_STYLE,
           center: [107.62, -6.92],
           zoom: 8.2,
-          minZoom: 6,
+          minZoom: defaultMinZoom,
           maxZoom: 18.5,
-          pitch: initialPitch,
-          maxPitch: 68,
+          maxBounds: panBounds,
+          pitch: defaultPitch,
+          maxPitch,
           bearing: 0,
           attributionControl: false,
           canvasContextAttributes: { antialias: true },
         });
         map = instance;
         mapRef.current = instance;
+        const nw = maplibregl.MercatorCoordinate.fromLngLat([panWest, panNorth]);
+        const se = maplibregl.MercatorCoordinate.fromLngLat([panEast, panSouth]);
+        const updateMinZoom = () => {
+          const { clientWidth, clientHeight } = instance.getContainer();
+          const { top = 0, right = 0, bottom = 0, left = 0 } = instance.getPadding();
+          // Keep the viewport within the pan box so the zoom-out button stops at the camera's real limit.
+          const scale = Math.max(
+            (clientWidth - left - right) / ((se.x - nw.x) * mercatorTileSize),
+            (clientHeight - top - bottom) / ((se.y - nw.y) * mercatorTileSize),
+          );
+          const panBoxZoom = Math.log2(Math.max(2 ** defaultMinZoom, scale));
+          instance.setMinZoom(panBoxZoom);
+          setMinZoom(panBoxZoom);
+        };
 
-        instance.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+        instance.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+        const attribution = instance.getContainer().querySelector(".maplibregl-ctrl-attrib");
+        if (attribution) metadataRef.current?.append(attribution);
         popupRef.current = new maplibregl.Popup({
+          className: "sibajawa-map-popup",
           closeButton: false,
           closeOnClick: false,
           maxWidth: "280px",
-          offset: 10,
+          offset: 12,
         });
 
         instance.on("error", () => {
@@ -332,21 +382,26 @@ export function MapLibreWorkspaceMap({
 
         instance.on("load", () => {
           if (cancelled) return;
+          registerEvacuationIcons(instance);
+          const libertyLayers = instance.getStyle().layers;
           const belowBuildingsId = installNatural3DLayers(instance, demSource, {
-            satellite: engineMode === "3d-satellite",
+            satellite: false,
             showContours: true,
             showBuildings3d: true,
           });
+          libertyLayerIdsRef.current = libertyLayers
+            .filter((layer) => layer.type !== "background" && instance.getLayoutProperty(layer.id, "visibility") !== "none")
+            .map(({ id }) => id);
 
           // Install Sibajawa domain sources & layers in strict Z-order.
           const addGeoSource = (id: string) => {
             if (!instance.getSource(id)) instance.addSource(id, { type: "geojson", data: emptyCollection });
           };
           addGeoSource(MAPLIBRE_IDS.thematicSource);
-          addGeoSource(MAPLIBRE_IDS.riversSource);
           addGeoSource(MAPLIBRE_IDS.simHitSource);
           addGeoSource(MAPLIBRE_IDS.simOutlineSource);
           addGeoSource(MAPLIBRE_IDS.simPointSource);
+          addGeoSource(MAPLIBRE_IDS.regionSpotlightSource);
           addGeoSource(MAPLIBRE_IDS.boundarySource);
           addGeoSource(MAPLIBRE_IDS.evacRouteSource);
           addGeoSource(MAPLIBRE_IDS.evacRoutePointsSource);
@@ -397,19 +452,6 @@ export function MapLibreWorkspaceMap({
           );
           instance.addLayer(
             {
-              id: MAPLIBRE_IDS.riversLineLayer,
-              type: "line",
-              source: MAPLIBRE_IDS.riversSource,
-              paint: {
-                "line-color": "#0284c7",
-                "line-width": 2,
-                "line-opacity": 0.88,
-              },
-            },
-            belowBuildingsId,
-          );
-          instance.addLayer(
-            {
               id: MAPLIBRE_IDS.simHitFillLayer,
               type: "fill",
               source: MAPLIBRE_IDS.simHitSource,
@@ -447,6 +489,19 @@ export function MapLibreWorkspaceMap({
           );
           instance.addLayer(
             {
+              id: MAPLIBRE_IDS.regionSpotlightLayer,
+              type: "fill",
+              source: MAPLIBRE_IDS.regionSpotlightSource,
+              paint: {
+                "fill-color": "#f8fafc",
+                "fill-opacity": 0.28,
+                "fill-opacity-transition": { duration: 280, delay: 0 },
+              },
+            },
+            belowBuildingsId,
+          );
+          instance.addLayer(
+            {
               id: MAPLIBRE_IDS.boundaryFillLayer,
               type: "fill",
               source: MAPLIBRE_IDS.boundarySource,
@@ -459,6 +514,19 @@ export function MapLibreWorkspaceMap({
           );
 
           // Upper overlay layers (above 3D buildings so outlines, evacuation routes, and pins remain crisp).
+          instance.addSource("west-java-boundary", { type: "geojson", data: westJavaBoundary });
+          instance.addLayer({
+            id: "west-java-boundary",
+            type: "line",
+            source: "west-java-boundary",
+            layout: { "line-join": "round" },
+            paint: {
+              "line-color": westJavaBoundaryColor,
+              "line-width": westJavaBoundaryWidth,
+              "line-dasharray": [2.4, 1.6],
+              "line-opacity": 0.85,
+            },
+          });
           instance.addLayer({
             id: MAPLIBRE_IDS.boundaryLineLayer,
             type: "line",
@@ -477,16 +545,51 @@ export function MapLibreWorkspaceMap({
             source: MAPLIBRE_IDS.simOutlineSource,
             paint: { "line-color": "#1d4ed8", "line-width": 1.6, "line-opacity": 0.96 },
           });
+          // Far-zoom lightweight category dots (< 11.5) transitioning to 4-category badge icons (>= 11.5).
           instance.addLayer({
             id: MAPLIBRE_IDS.evacSitesLayer,
             type: "circle",
             source: MAPLIBRE_IDS.evacSitesSource,
+            maxzoom: 11.5,
             paint: {
-              "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.5, 13, 6, 16, 8],
-              "circle-color": "#ffffff",
-              "circle-stroke-color": "#15803d",
-              "circle-stroke-width": 2,
-              "circle-opacity": 0.96,
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.6, 11.5, 5.8],
+              "circle-color": [
+                "match",
+                ["get", "categoryId"],
+                "kesehatan",
+                EVACUATION_CATEGORY_META.kesehatan.color,
+                "pendidikan",
+                EVACUATION_CATEGORY_META.pendidikan.color,
+                "ibadah",
+                EVACUATION_CATEGORY_META.ibadah.color,
+                EVACUATION_CATEGORY_META.umum.color,
+              ],
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 1.6,
+              "circle-opacity": 0.95,
+            },
+          });
+          instance.addLayer({
+            id: MAPLIBRE_IDS.evacSitesIconsLayer,
+            type: "symbol",
+            source: MAPLIBRE_IDS.evacSitesSource,
+            minzoom: 11.5,
+            layout: {
+              "icon-image": [
+                "match",
+                ["get", "categoryId"],
+                "kesehatan",
+                EVACUATION_CATEGORY_META.kesehatan.iconImageId,
+                "pendidikan",
+                EVACUATION_CATEGORY_META.pendidikan.iconImageId,
+                "ibadah",
+                EVACUATION_CATEGORY_META.ibadah.iconImageId,
+                EVACUATION_CATEGORY_META.umum.iconImageId,
+              ],
+              "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.68, 14, 0.84, 17, 0.98],
+              "icon-allow-overlap": ["step", ["zoom"], false, 14.5, true],
+              "icon-ignore-placement": false,
+              "icon-padding": 2,
             },
           });
           instance.addLayer({
@@ -527,13 +630,9 @@ export function MapLibreWorkspaceMap({
           });
 
           instance.resize();
-          const bounds: LngLatBoundsLike = [
-            [westJavaBasemap.bounds[0][1], westJavaBasemap.bounds[0][0]],
-            [westJavaBasemap.bounds[1][1], westJavaBasemap.bounds[1][0]],
-          ];
-          instance.fitBounds(bounds, { padding: 28, pitch: initialPitch, duration: 0 });
+          updateMinZoom();
+          instance.fitBounds(provinceBounds, { padding: provincePadding, pitch: defaultPitch, duration: 0 });
           setZoom(instance.getZoom());
-          setPitch(instance.getPitch());
           setBearing(instance.getBearing());
           setMapReady(true);
         });
@@ -542,9 +641,12 @@ export function MapLibreWorkspaceMap({
           const data = routeOverlayRef.current;
           const casingEl = routeCasingPathRef.current;
           const strokeEl = routeStrokePathRef.current;
+          const flowEl = routeFlowPathRef.current;
           const originEl = routeOriginCircleRef.current;
+          const originPulseEl = routeOriginPulseRef.current;
           const destGroupEl = routeDestGroupRef.current;
           const destCircleEl = routeDestCircleRef.current;
+          const destPulseEl = routeDestPulseRef.current;
           const destLabelEl = routeDestLabelRef.current;
           const destPillEl = routeDestPillRef.current;
           if (!casingEl || !strokeEl || !originEl || !destGroupEl || !destCircleEl) return;
@@ -552,7 +654,9 @@ export function MapLibreWorkspaceMap({
           if (!data || !data.lines.length) {
             casingEl.setAttribute("d", "");
             strokeEl.setAttribute("d", "");
+            if (flowEl) flowEl.setAttribute("d", "");
             originEl.style.display = "none";
+            if (originPulseEl) originPulseEl.style.display = "none";
             destGroupEl.style.display = "none";
             return;
           }
@@ -575,6 +679,7 @@ export function MapLibreWorkspaceMap({
           }
           casingEl.setAttribute("d", d);
           strokeEl.setAttribute("d", d);
+          if (flowEl) flowEl.setAttribute("d", d);
           strokeEl.setAttribute("stroke", data.color);
           if (data.dashed) {
             strokeEl.setAttribute("stroke-dasharray", "8 6");
@@ -587,8 +692,15 @@ export function MapLibreWorkspaceMap({
             originEl.style.display = "";
             originEl.setAttribute("cx", oPt.x.toFixed(1));
             originEl.setAttribute("cy", oPt.y.toFixed(1));
+            if (originPulseEl) {
+              originPulseEl.style.display = "";
+              originPulseEl.setAttribute("cx", oPt.x.toFixed(1));
+              originPulseEl.setAttribute("cy", oPt.y.toFixed(1));
+              originPulseEl.setAttribute("stroke", data.color);
+            }
           } else {
             originEl.style.display = "none";
+            if (originPulseEl) originPulseEl.style.display = "none";
           }
 
           const dPt = instance.project(data.dest);
@@ -596,6 +708,7 @@ export function MapLibreWorkspaceMap({
             destGroupEl.style.display = "";
             destGroupEl.setAttribute("transform", `translate(${dPt.x.toFixed(1)},${dPt.y.toFixed(1)})`);
             destCircleEl.setAttribute("fill", data.color);
+            if (destPulseEl) destPulseEl.setAttribute("stroke", data.color);
 
             if (destLabelEl && destPillEl) {
               if (destLabelEl.textContent !== data.destLabel) {
@@ -612,10 +725,51 @@ export function MapLibreWorkspaceMap({
         };
         syncRouteOverlayRef.current = syncRouteOverlay;
 
+        const triggerRouteReveal = () => {
+          syncRouteOverlay();
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const strokeEl = routeStrokePathRef.current;
+          const casingEl = routeCasingPathRef.current;
+          if (strokeEl && casingEl) {
+            const len = strokeEl.getTotalLength();
+            if (Number.isFinite(len) && len > 2) {
+              const animOpts: KeyframeAnimationOptions = {
+                duration: 440,
+                easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+              };
+              const wasDashed = strokeEl.getAttribute("stroke-dasharray");
+              if (!wasDashed) {
+                strokeEl.animate(
+                  [
+                    { strokeDasharray: `${len} ${len}`, strokeDashoffset: len },
+                    { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 },
+                  ],
+                  animOpts,
+                );
+              } else {
+                strokeEl.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+              }
+              casingEl.animate(
+                [
+                  { strokeDasharray: `${len} ${len}`, strokeDashoffset: len },
+                  { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 },
+                ],
+                animOpts,
+              );
+            }
+          }
+          for (const pulseEl of [routeOriginPulseRef.current, routeDestPulseRef.current]) {
+            if (!pulseEl) continue;
+            pulseEl.classList.remove("gis-route-pulse");
+            void pulseEl.getBoundingClientRect();
+            pulseEl.classList.add("gis-route-pulse");
+          }
+        };
+        triggerRouteRevealRef.current = triggerRouteReveal;
+
         const syncCamera = () => {
           if (cancelled) return;
           setZoom(instance.getZoom());
-          setPitch(instance.getPitch());
           setBearing(instance.getBearing());
           syncRouteOverlay();
         };
@@ -626,7 +780,10 @@ export function MapLibreWorkspaceMap({
         instance.on("pitchend", syncCamera);
         instance.on("rotateend", syncCamera);
 
-        observer = new ResizeObserver(() => instance.resize());
+        observer = new ResizeObserver(() => {
+          instance.resize();
+          updateMinZoom();
+        });
         observer.observe(containerRef.current);
       } catch {
         if (!cancelled) setMapError(true);
@@ -644,21 +801,25 @@ export function MapLibreWorkspaceMap({
       simCanvasRef.current = null;
       setMapReady(false);
     };
-    // MapLibre instance mounts once; satellite/contour/building visibility toggles dynamically below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // MapLibre instance mounts once; layer visibility is updated below.
   }, []);
 
-  // 2) Toggle Satellite, Contours, and 3D Buildings visibility cleanly without reloading the WebGL style.
+  // Switch basemaps without replacing the map style or its data layers.
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    if (map.getLayer(MAPLIBRE_IDS.satelliteLayer)) {
-      map.setLayoutProperty(
-        MAPLIBRE_IDS.satelliteLayer,
-        "visibility",
-        engineMode === "3d-satellite" ? "visible" : "none",
-      );
+    const streetVisible = basemap === "street";
+    for (const id of libertyLayerIdsRef.current) {
+      map.setLayoutProperty(id, "visibility", streetVisible ? "none" : "visible");
     }
+    map.setLayoutProperty(MAPLIBRE_IDS.streetLayer, "visibility", streetVisible ? "visible" : "none");
+    map.setLayoutProperty(MAPLIBRE_IDS.hillshadeLayer, "visibility", streetVisible ? "none" : "visible");
+    map.setLayoutProperty(MAPLIBRE_IDS.satelliteLayer, "visibility", basemap === "satellite" ? "visible" : "none");
+  }, [mapReady, basemap]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
     const contourVis = showContours ? "visible" : "none";
     if (map.getLayer(MAPLIBRE_IDS.contourLinesLayer)) {
       map.setLayoutProperty(MAPLIBRE_IDS.contourLinesLayer, "visibility", contourVis);
@@ -673,7 +834,7 @@ export function MapLibreWorkspaceMap({
         showBuildings3d ? "visible" : "none",
       );
     }
-  }, [mapReady, engineMode, showContours, showBuildings3d]);
+  }, [mapReady, showContours, showBuildings3d]);
 
   // 3) Fetch 627 district collection once when thematic layers or simulation are enabled.
   useEffect(() => {
@@ -761,23 +922,27 @@ export function MapLibreWorkspaceMap({
         geometry: f.geometry,
         properties: {
           fillColor: thematicFillColor(topLayerId, f.properties, range),
-          tooltip: thematicTooltipText(topLayerId, f.properties),
+          districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
+          metricLabel: thematicLabels[topLayerId],
+          metricValue: thematicValueText(topLayerId, f.properties),
         },
       }));
 
     source.setData({ type: "FeatureCollection", features });
   }, [mapReady, activeThematicIds, thematicCollection, regionIds]);
 
-  // 6) Render Selected Administrative Boundary Layer + FlyTo.
+  // 6) Render Selected Administrative Boundary Layer + Spotlight Dimming + FlyTo.
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
     const source = map.getSource(MAPLIBRE_IDS.boundarySource);
+    const spotlightSource = map.getSource(MAPLIBRE_IDS.regionSpotlightSource);
     if (!isGeoJsonSource(source)) return;
 
     const ids = regionIds.filter((id) => !id.startsWith("!"));
     if (!ids.length) {
       source.setData(emptyCollection);
+      if (isGeoJsonSource(spotlightSource)) spotlightSource.setData(emptyCollection);
       return;
     }
 
@@ -814,6 +979,9 @@ export function MapLibreWorkspaceMap({
           }
         }
         source.setData({ type: "FeatureCollection", features });
+        if (isGeoJsonSource(spotlightSource)) {
+          spotlightSource.setData(buildSpotlightMaskCollection(features));
+        }
         if (Number.isFinite(minLng) && Number.isFinite(minLat)) {
           const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           map.fitBounds(
@@ -821,7 +989,7 @@ export function MapLibreWorkspaceMap({
               [minLng, minLat],
               [maxLng, maxLat],
             ],
-            { padding: 52, duration: reduced ? 0 : 800, pitch: reduced ? 0 : Math.max(36, map.getPitch()) },
+            { padding: 52, duration: reduced ? 0 : 800, pitch: Math.min(map.getMaxPitch(), Math.max(36, map.getPitch())) },
           );
         }
         onRegionStatus(undefined);
@@ -829,6 +997,7 @@ export function MapLibreWorkspaceMap({
       .catch(() => {
         if (!controller.signal.aborted) {
           source.setData(emptyCollection);
+          if (isGeoJsonSource(spotlightSource)) spotlightSource.setData(emptyCollection);
           onRegionStatus({ message: "Batas wilayah belum dapat dimuat. Pilih ulang wilayah untuk mencoba lagi." });
         }
       });
@@ -839,7 +1008,7 @@ export function MapLibreWorkspaceMap({
     };
   }, [mapReady, regionIds, onRegionStatus]);
 
-  // 7) Render Evacuation Sites (14,338 points on GPU WebGL circle layer).
+  // 7) Render Evacuation Sites (14,338 points with 4 category badge icons & hover metadata).
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
@@ -853,81 +1022,208 @@ export function MapLibreWorkspaceMap({
       type: "Feature",
       geometry: { type: "Point", coordinates: [site.longitude, site.latitude] },
       properties: {
-        tooltip: `${site.name || "Lokasi tanpa nama"} · ${site.category || "Kategori tidak tersedia"}`,
+        categoryId: normalizeEvacuationCategory(site.category),
+        siteName: site.name || "Lokasi evakuasi tanpa nama",
+        rawCategory: site.category || "",
       },
     }));
     source.setData({ type: "FeatureCollection", features });
   }, [mapReady, evacuationEnabled, evacuationSites]);
 
-  // 8) Render Rivers per viewport bbox when enabled.
+  const riverTiles = riversEnabled ? riverTileTemplate(regionIds) : null;
+  const riverRegionKey = regionIds.join(",");
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !riversEnabled || riverMode !== "tiles") return;
+    if (!riverTiles) {
+      onRiverStatus(riverVillageStatus);
+      return () => onRiverStatus(undefined);
+    }
+    const sourceId = MAPLIBRE_IDS.riversSource;
+    const layerId = MAPLIBRE_IDS.riversLineLayer;
+    const flowLayerId = MAPLIBRE_IDS.riversFlowLayer;
+    let failed = false;
+    const clearTiles = () => {
+      if (map.getLayer(flowLayerId)) map.removeLayer(flowLayerId);
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+    };
+    const loadTiles = () => {
+      failed = false;
+      clearTiles();
+      onRiverStatus({ message: "Memuat jaringan sungai..." });
+      map.addSource(sourceId, {
+        type: "vector",
+        tiles: [window.location.origin + riverTiles],
+        minzoom: riverTileMinZoom,
+        maxzoom: riverTileMaxZoom,
+      });
+      map.addLayer({
+        id: layerId,
+        type: "line",
+        source: sourceId,
+        "source-layer": "rivers",
+        paint: { "line-color": "#0284c7", "line-width": 2.2, "line-opacity": 0.9 },
+      }, MAPLIBRE_IDS.simHitFillLayer);
+      map.addLayer({
+        id: flowLayerId,
+        type: "line",
+        source: sourceId,
+        "source-layer": "rivers",
+        minzoom: 11,
+        paint: {
+          "line-color": "#7dd3fc",
+          "line-width": 1.45,
+          "line-opacity": 0.82,
+          "line-dasharray": [0, 4, 3],
+        },
+      }, MAPLIBRE_IDS.simHitFillLayer);
+    };
+    const onData = (event: { sourceId?: string; isSourceLoaded?: boolean }) => {
+      if (event.sourceId === sourceId && event.isSourceLoaded && !failed) onRiverStatus(undefined);
+    };
+    const onError = (event: { error: { message: string }; sourceId?: string }) => {
+      if (event.sourceId !== sourceId && !event.error.message.includes("/rivers/tiles/")) return;
+      failed = true;
+      onRiverStatus({ message: "Jaringan sungai belum dapat dimuat.", retry: loadTiles });
+    };
+    map.on("sourcedata", onData);
+    map.on("error", onError);
+    loadTiles();
+    return () => {
+      map.off("sourcedata", onData);
+      map.off("error", onError);
+      clearTiles();
+      onRiverStatus(undefined);
+    };
+  }, [mapReady, riversEnabled, riverMode, riverTiles, onRiverStatus]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !riversEnabled || riverMode !== "geojson") return;
+    const sourceId = MAPLIBRE_IDS.riversSource;
+    const layerId = MAPLIBRE_IDS.riversLineLayer;
+    const flowLayerId = MAPLIBRE_IDS.riversFlowLayer;
+    map.addSource(sourceId, { type: "geojson", data: emptyCollection });
+    map.addLayer({
+      id: layerId,
+      type: "line",
+      source: sourceId,
+      paint: { "line-color": "#0284c7", "line-width": 2.2, "line-opacity": 0.9 },
+    }, MAPLIBRE_IDS.simHitFillLayer);
+    map.addLayer({
+      id: flowLayerId,
+      type: "line",
+      source: sourceId,
+      minzoom: 11,
+      paint: {
+        "line-color": "#7dd3fc",
+        "line-width": 1.45,
+        "line-opacity": 0.82,
+        "line-dasharray": [0, 4, 3],
+      },
+    }, MAPLIBRE_IDS.simHitFillLayer);
+    const source = map.getSource(sourceId);
+    const loader = riverViewportLoader(riverRegionKey ? riverRegionKey.split(",") : [], (data) => {
+      if (isGeoJsonSource(source)) source.setData({ type: "FeatureCollection", features: data.features });
+    }, onRiverStatus);
+    const load = () => {
+      const bounds = map.getBounds();
+      void loader.load([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]);
+    };
+    load();
+    map.on("moveend", load);
+    return () => {
+      loader.abort();
+      map.off("moveend", load);
+      if (map.getLayer(flowLayerId)) map.removeLayer(flowLayerId);
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+      onRiverStatus(undefined);
+    };
+  }, [mapReady, riversEnabled, riverMode, riverRegionKey, onRiverStatus]);
+
+  // 8b) Gentle animated river current shimmer on zoom >= 11 (throttled ~12fps, pauses offscreen / reduced motion).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !riversEnabled) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const dashSequence: number[][] = [
+      [0, 4, 3],
+      [0.5, 4, 2.5],
+      [1, 4, 2],
+      [1.5, 4, 1.5],
+      [2, 4, 1],
+      [2.5, 4, 0.5],
+      [3, 4, 0],
+      [0, 0.5, 3, 3.5],
+      [0, 1.5, 3, 2.5],
+      [0, 2.5, 3, 1.5],
+      [0, 3.5, 3, 0.5],
+    ];
+    let step = 0;
+    let rafId = 0;
+    let lastTs = 0;
+
+    const tick = (now: number) => {
+      if (!document.hidden && now - lastTs >= 85) {
+        lastTs = now;
+        if (map.getZoom() >= 11 && map.getLayer(MAPLIBRE_IDS.riversFlowLayer)) {
+          step = (step + 1) % dashSequence.length;
+          map.setPaintProperty(MAPLIBRE_IDS.riversFlowLayer, "line-dasharray", dashSequence[step]);
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mapReady, riversEnabled, riverMode]);
+
+  // 8c) Dynamic 3D Sky & Lighting Atmosphere responding smoothly to simulation intensity.
+  const simAtmosphere = useMemo(
+    () => resolveSimulationAtmosphere(simulationOpen && Boolean(simTarget), simMode, simParams),
+    [simulationOpen, simTarget, simMode, simParams],
+  );
+
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    const source = map.getSource(MAPLIBRE_IDS.riversSource);
-    if (!isGeoJsonSource(source)) return;
-    if (!riversEnabled) {
-      source.setData(emptyCollection);
-      return;
+    try {
+      map.setSky({
+        "sky-color": simAtmosphere.skyColor,
+        "sky-horizon-blend": simAtmosphere.skyHorizonBlend,
+        "horizon-color": simAtmosphere.horizonColor,
+        "horizon-fog-blend": 0.72,
+        "fog-color": simAtmosphere.fogColor,
+        "fog-ground-blend": 0.85,
+        "atmosphere-blend": simAtmosphere.atmosphereBlend,
+      });
+      map.setLight({
+        anchor: "viewport",
+        color: simAtmosphere.intensity > 0.5 ? "#dbeafe" : "#ffffff",
+        intensity: simAtmosphere.lightIntensity,
+      });
+    } catch {
+      // Style may be reloading; ignore transient sky/light update errors.
     }
-    let controller: AbortController | undefined;
-    let closed = false;
-    const scope = regionIds.join(",");
+  }, [mapReady, simAtmosphere]);
 
-    const loadRivers = () => {
-      controller?.abort();
-      const active = new AbortController();
-      controller = active;
-      const b = map.getBounds();
-      const bbox = [
-        Math.max(-180, b.getWest()),
-        Math.max(-90, b.getSouth()),
-        Math.min(180, b.getEast()),
-        Math.min(90, b.getNorth()),
-      ]
-        .map((n) => n.toFixed(6))
-        .join(",");
-      const query = new URLSearchParams({ bbox });
-      for (const id of scope.split(",").filter(Boolean)) query.append("region", id);
-      onRiverStatus({ message: "Memuat jaringan sungai..." });
-      fetch(`/backend/web/rivers/layers?${query}`, { signal: active.signal })
-        .then(async (res) => {
-          if (!res.ok) throw new Error("Jaringan sungai belum dapat dimuat.");
-          const json: FeatureCollection<MultiLineString, RiverProperties> & RiverViewportStatus = await res.json();
-          if (!closed && !active.signal.aborted) {
-            source.setData({
-              type: "FeatureCollection",
-              features: json.features.map((feature) => ({
-                ...feature,
-                properties: {
-                  ...feature.properties,
-                  tooltip: `${feature.properties.name || "Sungai tanpa nama"} · ${feature.properties.river_type || "Jenis belum tersedia"}`,
-                },
-              })),
-            });
-            onRiverStatus(riverViewportStatusMessage(json));
-          }
-        })
-        .catch((err) => {
-          if (!closed && !active.signal.aborted) {
-            source.setData(emptyCollection);
-            onRiverStatus({
-              message: err instanceof Error ? err.message : "Layer sungai gagal.",
-              retry: () => loadRivers(),
-            });
-          }
-        });
+  // Measure sliding active pill behind Terrain / Peta Jalan / Satelit switcher.
+  useEffect(() => {
+    const updatePill = () => {
+      const btn = basemapBtnRefs.current.get(basemap);
+      if (!btn) return;
+      setBasemapPill({ left: btn.offsetLeft, width: btn.offsetWidth });
     };
-
-    loadRivers();
-    map.on("moveend", loadRivers);
-    return () => {
-      closed = true;
-      controller?.abort();
-      map.off("moveend", loadRivers);
-      source.setData(emptyCollection);
-      onRiverStatus(undefined);
-    };
-  }, [mapReady, riversEnabled, regionIds, onRiverStatus]);
+    updatePill();
+    const group = basemapGroupRef.current;
+    if (!group) return;
+    const ro = new ResizeObserver(updatePill);
+    ro.observe(group);
+    return () => ro.disconnect();
+  }, [basemap]);
 
   // 9) Resolve Simulation Target into Raster Mask + Stats.
   const resolvedSim = useMemo<{ region: SelectedSimRegion; geometries: (Polygon | MultiPolygon)[] } | null>(() => {
@@ -1073,7 +1369,7 @@ export function MapLibreWorkspaceMap({
           ],
           {
             padding: { top: 76, left: 52, right: 52, bottom: padBottom },
-            pitch: reduced ? 0 : 48,
+            pitch: Math.min(map.getMaxPitch(), 48),
             bearing: reduced ? 0 : -12,
             duration: reduced ? 0 : 950,
           },
@@ -1087,11 +1383,13 @@ export function MapLibreWorkspaceMap({
     const map = mapRef.current;
     if (!mapReady || !map || !focusRequest) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setIs3d(true);
+    map.setMaxPitch(maxPitch);
     setShowBuildings3d(true);
     map.flyTo({
       center: [focusRequest.lng, focusRequest.lat],
       zoom: 15.2,
-      pitch: reduced ? 0 : 58,
+      pitch: 58,
       bearing: reduced ? 0 : -20,
       duration: reduced ? 0 : 1200,
     });
@@ -1154,7 +1452,7 @@ export function MapLibreWorkspaceMap({
       dashed: true,
       destLabel: match.name.length > 28 ? `${match.name.slice(0, 27)}...` : match.name,
     };
-    syncRouteOverlayRef.current();
+    triggerRouteRevealRef.current();
 
     const minLng = Math.min(origin.lng, match.longitude);
     const maxLng = Math.max(origin.lng, match.longitude);
@@ -1170,7 +1468,7 @@ export function MapLibreWorkspaceMap({
       {
         padding: { top: 84, left: 64, right: 64, bottom: padBottom },
         maxZoom: 15.5,
-        pitch: reduced ? 0 : 45,
+        pitch: Math.min(map.getMaxPitch(), 45),
         duration: reduced ? 0 : 850,
       },
     );
@@ -1333,7 +1631,7 @@ export function MapLibreWorkspaceMap({
 
     const canvasEl = map.getCanvas();
     const prevCursor = canvasEl.style.cursor;
-    if (simulationOpen) canvasEl.style.cursor = "crosshair";
+    if (simulationOpen || evacuationEnabled) canvasEl.style.cursor = "crosshair";
 
     let routeController: AbortController | undefined;
     const clearRoute = () => {
@@ -1407,7 +1705,7 @@ export function MapLibreWorkspaceMap({
               dashed: false,
               destLabel: name.length > 28 ? `${name.slice(0, 27)}...` : name,
             };
-            syncRouteOverlayRef.current();
+            triggerRouteRevealRef.current();
             const b = boundsOfGeometry(route.geometry);
             if (b) {
               const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1438,7 +1736,7 @@ export function MapLibreWorkspaceMap({
                 dashed: true,
                 destLabel: siteLabel.length > 28 ? `${siteLabel.slice(0, 27)}...` : siteLabel,
               };
-              syncRouteOverlayRef.current();
+              triggerRouteRevealRef.current();
               const minLng = Math.min(event.lngLat.lng, site.longitude);
               const maxLng = Math.max(event.lngLat.lng, site.longitude);
               const minLat = Math.min(event.lngLat.lat, site.latitude);
@@ -1466,26 +1764,67 @@ export function MapLibreWorkspaceMap({
       const popup = popupRef.current;
       if (!popup) return;
       const queryLayers: string[] = [];
-      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesLayer)) queryLayers.push(MAPLIBRE_IDS.evacSitesLayer);
+      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesIconsLayer)) {
+        queryLayers.push(MAPLIBRE_IDS.evacSitesIconsLayer);
+      }
+      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesLayer)) {
+        queryLayers.push(MAPLIBRE_IDS.evacSitesLayer);
+      }
       if (riversEnabled && map.getLayer(MAPLIBRE_IDS.riversLineLayer)) queryLayers.push(MAPLIBRE_IDS.riversLineLayer);
       if (activeThematicIds.length > 0 && map.getLayer(MAPLIBRE_IDS.thematicFillLayer)) {
         queryLayers.push(MAPLIBRE_IDS.thematicFillLayer);
       }
       if (!queryLayers.length) {
         popup.remove();
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
         return;
       }
       const hits = map.queryRenderedFeatures(event.point, { layers: queryLayers });
       const first = hits[0];
-      const text = first?.properties && typeof first.properties.tooltip === "string" ? first.properties.tooltip : "";
-      if (text) {
-        popup.setLngLat(event.lngLat).setText(text).addTo(map);
+      if (!first) {
+        popup.remove();
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
+        return;
+      }
+
+      const props = first.properties ?? {};
+      let card: HTMLDivElement | null = null;
+      if (first.layer.id === MAPLIBRE_IDS.evacSitesIconsLayer || first.layer.id === MAPLIBRE_IDS.evacSitesLayer) {
+        card = buildMapHoverCardElement({
+          kind: "evacuation",
+          name: typeof props.siteName === "string" ? props.siteName : "Lokasi evakuasi tanpa nama",
+          rawCategory: typeof props.rawCategory === "string" ? props.rawCategory : "",
+          hint: !simulationOpen ? "Klik peta untuk rute terdekat" : undefined,
+        });
+      } else if (first.layer.id === MAPLIBRE_IDS.riversLineLayer) {
+        card = buildMapHoverCardElement({
+          kind: "river",
+          name: typeof props.name === "string" && props.name ? props.name : "Sungai tanpa nama",
+          riverType: typeof props.river_type === "string" && props.river_type ? props.river_type : "Segmen sungai",
+        });
+      } else if (first.layer.id === MAPLIBRE_IDS.thematicFillLayer && typeof props.districtName === "string") {
+        card = buildMapHoverCardElement({
+          kind: "district",
+          districtName: props.districtName,
+          metricLabel: typeof props.metricLabel === "string" ? props.metricLabel : "Parameter",
+          metricValue: typeof props.metricValue === "string" ? props.metricValue : "-",
+          swatchColor: typeof props.fillColor === "string" ? props.fillColor : undefined,
+        });
+      }
+
+      if (card) {
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "pointer";
+        popup.setLngLat(event.lngLat).setDOMContent(card).addTo(map);
       } else {
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
         popup.remove();
       }
     };
 
-    const handleMouseOut = () => popupRef.current?.remove();
+    const handleMouseOut = () => {
+      canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
+      popupRef.current?.remove();
+    };
 
     map.on("click", handleClick);
     map.on("mousemove", handleMouseMove);
@@ -1509,30 +1848,49 @@ export function MapLibreWorkspaceMap({
     onRouteStatus,
   ]);
 
+  function changePerspective(nextIs3d: boolean) {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    setIs3d(nextIs3d);
+    map.stop().setMaxPitch(nextIs3d ? maxPitch : 0);
+    if (nextIs3d) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.easeTo({ pitch: defaultPitch, duration: reduced ? 0 : 500 });
+    }
+  }
+
   if (mapError) {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#e8eee6] p-4 text-center">
         <p className="text-sm font-medium text-neutral-800">Mode 3D WebGL tidak dapat dimuat pada perangkat ini.</p>
-        <Button type="button" onClick={() => onEngineModeChange("2d-classic")}>
+        <Button type="button" onClick={onClassicFallback}>
           Beralih ke Peta 2D Klasik
         </Button>
       </div>
     );
   }
 
-  const isTilted = pitch >= 18;
 
   return (
     <section
       className="gis-map absolute inset-0 overflow-hidden bg-[#dce7f0]"
-      aria-label="Peta 3D interaktif Jawa Barat dengan kontur dan bangunan"
+      aria-label="Peta interaktif Jawa Barat"
     >
       <div
         ref={containerRef}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
         className="gis-maplibre-map absolute! inset-0! z-0! h-full! w-full! [font-family:inherit]!"
-        aria-label="Kanvas peta 3D Jawa Barat. Seret untuk menggeser, klik kanan dan seret untuk memiringkan sudut pandang 3D."
+        aria-label={is3d ? "Kanvas peta 3D Jawa Barat. Seret untuk menggeser, klik kanan dan seret untuk memiringkan peta." : "Kanvas peta 2D Jawa Barat. Seret untuk menggeser peta."}
       />
+
+      {/* Subtle atmospheric sky rain curtain synced with simulation intensity (upper horizon only, pauses on simPaused). */}
+      {simAtmosphere.rainOpacity > 0 && !simPaused && (
+        <div
+          className="gis-rain-curtain pointer-events-none absolute inset-x-0 top-0 z-1 h-[46%] transition-opacity duration-300"
+          style={{ opacity: simAtmosphere.rainOpacity }}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Screen-projected 3D route/evacuation guide overlay so active routes and pins never clip under 3D buildings. */}
       <svg
@@ -1543,7 +1901,7 @@ export function MapLibreWorkspaceMap({
           ref={routeCasingPathRef}
           fill="none"
           stroke="#ffffff"
-          strokeWidth={7}
+          strokeWidth={7.5}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeOpacity={0.94}
@@ -1552,9 +1910,27 @@ export function MapLibreWorkspaceMap({
           ref={routeStrokePathRef}
           fill="none"
           stroke="#15803d"
-          strokeWidth={3.5}
+          strokeWidth={3.6}
           strokeLinecap="round"
           strokeLinejoin="round"
+        />
+        <path
+          ref={routeFlowPathRef}
+          className="gis-route-flow-overlay"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeOpacity={0.74}
+        />
+        <circle
+          ref={routeOriginPulseRef}
+          r={8}
+          fill="none"
+          stroke="#15803d"
+          strokeWidth={2.2}
+          style={{ display: "none", opacity: 0 }}
         />
         <circle
           ref={routeOriginCircleRef}
@@ -1565,151 +1941,49 @@ export function MapLibreWorkspaceMap({
           style={{ display: "none" }}
         />
         <g ref={routeDestGroupRef} style={{ display: "none" }}>
+          <circle
+            ref={routeDestPulseRef}
+            r={9}
+            fill="none"
+            stroke="#15803d"
+            strokeWidth={2.2}
+            style={{ opacity: 0 }}
+          />
           <circle ref={routeDestCircleRef} r={7.5} fill="#15803d" stroke="#ffffff" strokeWidth={2.5} />
           <rect
             ref={routeDestPillRef}
-            y={-32}
-            height={20}
-            rx={6}
+            y={-34}
+            height={22}
+            rx={7}
             fill="#ffffff"
-            stroke="#d4d4d4"
+            stroke="#cbd5e1"
             strokeWidth={1}
           />
           <text
             ref={routeDestLabelRef}
-            y={-18}
+            y={-19}
             textAnchor="middle"
-            fill="#171717"
+            fill="#0f172a"
             fontSize={11}
             fontWeight={600}
           />
         </g>
       </svg>
 
-      {dataStatus || !mapReady ? (
-        <div
-          className="gis-map-status absolute z-1 left-[calc(var(--regions-width,0px)_+_16px)] right-16 bottom-16 flex items-center flex-wrap gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-800 [transition:left_var(--gis-slide-duration)_var(--gis-slide-easing),right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]"
-          role="status"
-        >
-          {dataStatus?.message ?? "Memuat peta 3D Jawa Barat..."}
-          {dataStatus?.retry ? (
-            <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" onClick={dataStatus.retry}>
-              Coba lagi
-            </Button>
+      <div className="gis-map-settings pointer-events-none absolute right-4 bottom-4 left-4 z-2 flex items-end justify-between gap-2 max-sm:flex-wrap [transition:right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]">
+        <div className="min-w-0 empty:hidden max-sm:basis-full">
+          {dataStatus || !mapReady ? (
+            <div className="gis-map-status pointer-events-auto flex min-h-9 w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-800" role="status">
+              {dataStatus?.message ?? "Memuat peta 3D Jawa Barat..."}
+              {dataStatus?.retry ? (
+                <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" onClick={dataStatus.retry}>
+                  Coba lagi
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
-      ) : null}
-
-      {/* Unified Map View & 3D Overlay Switcher (Bottom Left) */}
-      <div
-        data-sim-open={simulationOpen}
-        className={`gis-3d-switcher absolute z-2 left-[calc(var(--regions-width,0px)_+_16px)] bottom-4 inline-flex items-center rounded-xl border border-neutral-200 bg-white p-1 [transition:left_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none] ${
-          simulationOpen ? "max-[1279.01px]:hidden" : "max-[639.01px]:hidden"
-        }`}
-        role="group"
-        aria-label="Mode tampilan peta dan lapisan 3D"
-      >
-        <div className="inline-flex items-center gap-0.5">
-          <button
-            type="button"
-            aria-pressed={engineMode === "3d-natural"}
-            onClick={() => onEngineModeChange("3d-natural")}
-            className={`h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium transition-colors ${
-              engineMode === "3d-natural"
-                ? "bg-[var(--gis-blue)] text-white"
-                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
-            }`}
-          >
-            3D
-          </button>
-          <button
-            type="button"
-            aria-pressed={engineMode === "3d-satellite"}
-            onClick={() => onEngineModeChange("3d-satellite")}
-            className={`h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium transition-colors ${
-              engineMode === "3d-satellite"
-                ? "bg-[var(--gis-blue)] text-white"
-                : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
-            }`}
-          >
-            Satelit
-          </button>
-          <button
-            type="button"
-            aria-pressed={false}
-            onClick={() => onEngineModeChange("2d-classic")}
-            className="h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
-          >
-            2D
-          </button>
-        </div>
-
-        <span className="mx-1.5 h-4 w-px bg-neutral-200" aria-hidden="true" />
-
-        <div className="inline-flex items-center gap-0.5">
-          <button
-            type="button"
-            aria-pressed={showContours}
-            onClick={() => setShowContours((prev) => !prev)}
-            className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
-              showContours
-                ? "bg-neutral-100 text-neutral-900"
-                : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-full ${showContours ? "bg-[var(--gis-blue)]" : "bg-neutral-300"}`}
-            />
-            <span>Kontur</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showBuildings3d}
-            onClick={() => setShowBuildings3d((prev) => !prev)}
-            className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
-              showBuildings3d
-                ? "bg-neutral-100 text-neutral-900"
-                : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-full ${showBuildings3d ? "bg-[var(--gis-blue)]" : "bg-neutral-300"}`}
-            />
-            <span>Bangunan</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Camera & 3D Tilt Controls */}
-      <div
-        className="gis-map-controls absolute z-2 bottom-9 right-4 flex flex-col gap-2 text-[var(--gis-blue)] [transition:right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]"
-        aria-label="Kontrol kamera peta 3D"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-pressed={isTilted}
-          aria-label={isTilted ? "Ubah sudut pandang menjadi tegak 2D" : "Miringkan kamera ke sudut pandang 3D"}
-          title={isTilted ? "Sudut tegak (0°)" : "Sudut 3D (55°)"}
-          className={`h-9 w-9 rounded-xl border text-xs font-semibold transition-colors ${
-            isTilted
-              ? "border-neutral-200 bg-white text-[var(--gis-blue)] hover:bg-neutral-50"
-              : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-          }`}
-          onClick={() => {
-            const map = mapRef.current;
-            if (!map) return;
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            map.easeTo({ pitch: isTilted ? 0 : 55, duration: reduced ? 0 : 500 });
-          }}
-        >
-          {isTilted ? "3D" : "2D"}
-        </Button>
-
+        <div className="absolute right-0 bottom-full mb-2 flex flex-col items-end gap-2">
         {Math.abs(bearing) > 2 && (
           <Button
             type="button"
@@ -1717,7 +1991,7 @@ export function MapLibreWorkspaceMap({
             size="icon-sm"
             aria-label="Reset arah kompas ke utara"
             title="Reset arah ke utara"
-            className="h-9 w-9 rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+            className="pointer-events-auto h-9 w-9 rounded-xl border border-neutral-200 bg-white text-neutral-700"
             onClick={() => {
               const map = mapRef.current;
               if (!map) return;
@@ -1733,53 +2007,141 @@ export function MapLibreWorkspaceMap({
           </Button>
         )}
 
-        <div className="gis-zoom-controls flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-1.5">
+        <div className="gis-map-controls pointer-events-auto flex flex-col gap-2 text-[var(--gis-blue)]" role="group" aria-label="Kontrol peta">
+          <div className="gis-zoom-controls flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="h-6 w-6 p-0 dark:hover:bg-accent"
+              aria-label="Perbesar peta"
+              disabled={zoom >= 18}
+              onClick={() => mapRef.current?.zoomIn()}
+            >
+              <IconPlus className="size-5" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="h-6 w-6 p-0 dark:hover:bg-accent"
+              aria-label="Perkecil peta"
+              disabled={zoom <= minZoom + 0.001}
+              onClick={() => mapRef.current?.zoomOut()}
+            >
+              <IconMinus className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
+
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="h-6 w-6 p-0"
-            aria-label="Perbesar peta"
-            disabled={zoom >= 18}
-            onClick={() => mapRef.current?.zoomIn()}
+            className="gis-reset-map h-9 w-9 rounded-xl border border-neutral-200 bg-white p-1.5 dark:hover:bg-accent"
+            aria-label="Kembali ke Jawa Barat"
+            title="Kembali ke Jawa Barat"
+            onClick={() => {
+              const map = mapRef.current;
+              if (!map) return;
+              const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              map.fitBounds(
+                provinceBounds,
+                { padding: provincePadding, pitch: Math.min(map.getMaxPitch(), defaultPitch), bearing: 0, duration: reduced ? 0 : 750 },
+              );
+            }}
           >
-            <IconPlus className="size-5" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="h-6 w-6 p-0"
-            aria-label="Perkecil peta"
-            disabled={zoom <= 6}
-            onClick={() => mapRef.current?.zoomOut()}
-          >
-            <IconMinus className="size-5" aria-hidden="true" />
+            <IconCurrentLocation className="size-5" aria-hidden="true" />
           </Button>
         </div>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="gis-reset-map h-9 w-9 rounded-xl border border-neutral-200 bg-white p-1.5 hover:bg-neutral-50"
-          aria-label="Kembali ke Jawa Barat"
-          title="Kembali ke Jawa Barat"
-          onClick={() => {
-            const map = mapRef.current;
-            if (!map) return;
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            map.fitBounds(
-              [
-                [westJavaBasemap.bounds[0][1], westJavaBasemap.bounds[0][0]],
-                [westJavaBasemap.bounds[1][1], westJavaBasemap.bounds[1][0]],
-              ],
-              { padding: 28, pitch: reduced ? 0 : 32, bearing: 0, duration: reduced ? 0 : 750 },
-            );
-          }}
+        <div className="pointer-events-auto flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-1.5" role="group" aria-label="Perspektif peta">
+          {[false, true].map((mode3d) => (
+            <Button
+              key={String(mode3d)}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-pressed={is3d === mode3d}
+              disabled={!mapReady}
+              onClick={() => changePerspective(mode3d)}
+              className="h-6 w-6 p-0 text-neutral-600 dark:hover:bg-accent aria-pressed:bg-[var(--gis-blue)] aria-pressed:text-white aria-pressed:hover:bg-accent dark:aria-pressed:hover:bg-accent aria-pressed:hover:text-accent-foreground"
+            >
+              {mode3d ? "3D" : "2D"}
+            </Button>
+          ))}
+        </div>
+
+        </div>
+
+        <div className="ml-auto flex min-w-0 items-end gap-2">
+        <div ref={metadataRef} className="pointer-events-auto min-w-0 max-w-[35vw] text-xs wrap-anywhere [&_.maplibregl-ctrl]:m-0! [&_.maplibregl-ctrl-attrib]:min-h-9 [&_.maplibregl-ctrl-attrib]:content-center [&_.maplibregl-ctrl-attrib]:bg-white [&_.maplibregl-ctrl-attrib]:rounded-xl" />
+        <div
+          data-sim-open={simulationOpen}
+          className={`gis-3d-switcher pointer-events-auto inline-flex shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 ${
+            simulationOpen ? "max-[1279.01px]:hidden" : ""
+          }`}
+          role="group"
+          aria-label="Peta dasar dan lapisan"
         >
-          <IconCurrentLocation className="size-5" aria-hidden="true" />
-        </Button>
+          <div className="hidden items-center gap-0.5 sm:inline-flex">
+            <button
+              type="button"
+              aria-pressed={showContours}
+              onClick={() => setShowContours((prev) => !prev)}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-neutral-600 transition-colors aria-pressed:bg-neutral-100 aria-pressed:text-neutral-900 hover:bg-accent dark:hover:bg-accent/50 hover:text-accent-foreground aria-pressed:hover:bg-accent dark:aria-pressed:hover:bg-accent/50 aria-pressed:hover:text-accent-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${showContours ? "bg-[var(--gis-blue)]" : "bg-neutral-300"}`}
+              />
+              <span>Kontur</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={showBuildings3d}
+              onClick={() => setShowBuildings3d((prev) => !prev)}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-neutral-600 transition-colors aria-pressed:bg-neutral-100 aria-pressed:text-neutral-900 hover:bg-accent dark:hover:bg-accent/50 hover:text-accent-foreground aria-pressed:hover:bg-accent dark:aria-pressed:hover:bg-accent/50 aria-pressed:hover:text-accent-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${showBuildings3d ? "bg-[var(--gis-blue)]" : "bg-neutral-300"}`}
+              />
+              <span>Bangunan</span>
+            </button>
+          </div>
+
+          <span className="mx-1.5 hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
+
+          <div ref={basemapGroupRef} className="relative inline-flex items-center gap-0.5" role="group" aria-label="Peta dasar">
+            {basemapPill && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-7 rounded-lg bg-[var(--gis-blue)] [transition:transform_200ms_var(--ease-out-strong),width_200ms_var(--ease-out-strong)] motion-reduce:[transition:none]"
+                style={{
+                  width: `${basemapPill.width}px`,
+                  transform: `translate3d(${basemapPill.left}px, 0, 0)`,
+                }}
+              />
+            )}
+            {basemaps.map(({ id, label }) => (
+              <button
+                key={id}
+                ref={(el) => {
+                  if (el) basemapBtnRefs.current.set(id, el);
+                  else basemapBtnRefs.current.delete(id);
+                }}
+                type="button"
+                aria-pressed={basemap === id}
+                onClick={() => setBasemap(id)}
+                className="relative z-1 h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-neutral-600 transition-colors hover:text-neutral-900 aria-pressed:text-white"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        </div>
       </div>
     </section>
   );

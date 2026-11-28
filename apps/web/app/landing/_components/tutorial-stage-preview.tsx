@@ -61,6 +61,14 @@ export function TutorialStagePreview({
   );
 
   const activeWaterRiseM = stepIndex === 1 ? simWaterM : step.waterRiseM;
+  const activeWeatherIntensity =
+    stepIndex === 1
+      ? Math.min(1, Math.max(0, (simWaterM - 0.4) / 4.6))
+      : stepIndex === 2
+        ? 0.34
+        : 0;
+  const weatherLabel =
+    simWaterM < 1.5 ? "Cerah" : simWaterM < 3.5 ? "Hujan Sedang" : "Hujan Lebat";
 
   const pins = useMemo<DioramaCalloutPin[]>(
     () => [
@@ -128,6 +136,7 @@ export function TutorialStagePreview({
           mode={step.mode}
           targetPose={targetPose}
           waterRiseM={activeWaterRiseM}
+          weatherIntensity={activeWeatherIntensity}
           pins={pins}
           showEvacRoute={step.showEvacRoute}
           allowDragOrbit
@@ -196,7 +205,7 @@ export function TutorialStagePreview({
             >
               <div className={styles.tutorialSimHead}>
                 <label htmlFor="tutorial-water-slider">Simulasi Banjir (DEM)</label>
-                <strong>+{formattedWaterM} m</strong>
+                <strong>+{formattedWaterM} m · {weatherLabel}</strong>
               </div>
               <input
                 id="tutorial-water-slider"
@@ -277,18 +286,16 @@ export function TutorialStagePreview({
           </span>
           <div className={styles.tutorialBottomRight}>
             <span className={styles.tutorialModeChip} aria-hidden="true">Terrain · 3D</span>
-            {!reduced && (
-              <button
-                type="button"
-                className={styles.tutorialPauseBtn}
-                aria-pressed={userPaused}
-                aria-label={userPaused ? "Putar animasi maket 3D" : "Jeda animasi maket 3D"}
-                onClick={() => setUserPaused((prev) => !prev)}
-              >
-                {userPaused ? <IconPlayerPlay size={12} aria-hidden="true" /> : <IconPlayerPause size={12} aria-hidden="true" />}
-                <span>{userPaused ? "Putar 3D" : "Jeda 3D"}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`${styles.tutorialPauseBtn} motion-reduce:hidden`}
+              aria-pressed={userPaused}
+              aria-label={userPaused ? "Putar animasi maket 3D" : "Jeda animasi maket 3D"}
+              onClick={() => setUserPaused((prev) => !prev)}
+            >
+              {userPaused ? <IconPlayerPlay size={12} aria-hidden="true" /> : <IconPlayerPause size={12} aria-hidden="true" />}
+              <span>{userPaused ? "Putar 3D" : "Jeda 3D"}</span>
+            </button>
           </div>
         </div>
       </div>

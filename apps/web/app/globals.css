@@ -4,6 +4,10 @@
 @layer base {
   * { @apply border-border; }
   body { font-variation-settings: "GRAD" 0, "ROND" 0, "wdth" 100; }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 :root {
@@ -117,9 +121,123 @@ html { scroll-behavior: smooth; }
   animation: gisRouteFlow 1.2s linear infinite;
 }
 
+.gis-route-flow-overlay {
+  stroke-dasharray: 6 14;
+  animation: gisRouteFlow 1.45s linear infinite;
+}
+
+@keyframes gisPinPulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(2.25); opacity: 0; }
+}
+
+.gis-route-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gisPinPulse 720ms var(--ease-out-strong) 1 forwards;
+}
+
+@keyframes gisPopupEnter {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sibajawa-map-popup .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+  font-family: inherit;
+  animation: gisPopupEnter 140ms var(--ease-out-strong) both;
+}
+
+.sibajawa-map-popup .maplibregl-popup-tip {
+  border-top-color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+
+.sibajawa-leaflet-tooltip.leaflet-tooltip {
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+}
+
+.sibajawa-hover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  max-width: 260px;
+  padding: 9px 11px;
+  color: #171717;
+}
+
+.sibajawa-hover-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sibajawa-hover-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sibajawa-hover-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sibajawa-hover-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.sibajawa-hover-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #525252;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gisRainFall {
+  from { background-position: 0 0, 22px -18px; }
+  to { background-position: -32px 128px, -10px 110px; }
+}
+
+.gis-rain-curtain {
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(106deg, rgba(147, 197, 253, 0) 0 14px, rgba(147, 197, 253, 0.42) 14px 15.2px, rgba(147, 197, 253, 0) 15.2px 34px),
+    repeating-linear-gradient(106deg, rgba(219, 234, 254, 0) 0 22px, rgba(219, 234, 254, 0.34) 22px 23px, rgba(219, 234, 254, 0) 23px 54px);
+  background-size: 120px 128px, 160px 128px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 100%);
+  animation: gisRainFall 0.72s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .gis-river-flow, .gis-route-flow { animation: none !important; stroke-dasharray: none; }
+  .gis-river-flow, .gis-route-flow, .gis-route-flow-overlay, .gis-route-pulse, .gis-rain-curtain {
+    animation: none !important;
+  }
+  .gis-river-flow, .gis-route-flow { stroke-dasharray: none; }
+  .sibajawa-map-popup .maplibregl-popup-content { animation: none; }
+  .gis-rain-curtain { display: none; }
 }
 
 .gis-brand:focus-visible { outline: 2px solid var(--gis-blue); outline-offset: -2px; }

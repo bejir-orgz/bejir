@@ -58,6 +58,7 @@ export interface DioramaRenderState {
   pose: DioramaCameraPose;
   waterRiseM: number;
   timeSec: number;
+  stormIntensity?: number;
 }
 
 export const SLAB_HALF_X = 1.24;
@@ -267,6 +268,7 @@ varying vec4 vData;
 uniform float uMode;
 uniform float uWaterY;
 uniform float uTime;
+uniform float uStorm;
 
 vec3 ramp3(vec3 a, vec3 b, vec3 c, float t) {
   return t < 0.5 ? mix(a, b, t * 2.0) : mix(b, c, (t - 0.5) * 2.0);
@@ -338,7 +340,9 @@ void main() {
   float contourLine = 1.0 - smoothstep(0.0, 0.055, contourVal);
   color = mix(color, vec3(0.09, 0.16, 0.33), contourLine * contourStrength);
 
-  gl_FragColor = vec4(color * light, 1.0);
+  vec3 skyTint = mix(vec3(1.0), vec3(0.84, 0.90, 0.98), clamp(uStorm, 0.0, 1.0) * 0.55);
+  float stormDim = 1.0 - clamp(uStorm, 0.0, 1.0) * 0.14;
+  gl_FragColor = vec4(color * light * stormDim * skyTint, 1.0);
 }
 `;
 
@@ -366,12 +370,13 @@ varying vec3 vColor;
 varying vec3 vWorldPos;
 uniform float uWaterY;
 uniform float uIsBuildings;
+uniform float uStorm;
 
 void main() {
   vec3 n = normalize(vNormal);
   vec3 sunDir = normalize(vec3(0.55, 0.85, 0.42));
   float diff = clamp(dot(n, sunDir), 0.0, 1.0);
-  float light = 0.56 + diff * 0.40 + (n.y > 0.7 ? 0.08 : 0.0);
+  float light = (0.56 + diff * 0.40 + (n.y > 0.7 ? 0.08 : 0.0)) * (1.0 - clamp(uStorm, 0.0, 1.0) * 0.12);
   vec3 col = vColor;
   if (uIsBuildings > 0.5 && uWaterY > 0.0 && vWorldPos.y < uWaterY + 0.005) {
     col = mix(col, vec3(0.18, 0.42, 0.82), 0.48);
@@ -700,6 +705,7 @@ export function createDioramaRenderer(canvas: HTMLCanvasElement, grid: DecodedDi
     uMode: gl.getUniformLocation(terrainProg, "uMode"),
     uWaterY: gl.getUniformLocation(terrainProg, "uWaterY"),
     uTime: gl.getUniformLocation(terrainProg, "uTime"),
+    uStorm: gl.getUniformLocation(terrainProg, "uStorm"),
   };
 
   const sLoc = {
@@ -709,6 +715,7 @@ export function createDioramaRenderer(canvas: HTMLCanvasElement, grid: DecodedDi
     uMvp: gl.getUniformLocation(solidProg, "uMvp"),
     uWaterY: gl.getUniformLocation(solidProg, "uWaterY"),
     uIsBuildings: gl.getUniformLocation(solidProg, "uIsBuildings"),
+    uStorm: gl.getUniformLocation(solidProg, "uStorm"),
   };
 
   const wLoc = {
@@ -748,12 +755,15 @@ export function createDioramaRenderer(canvas: HTMLCanvasElement, grid: DecodedDi
     gl.depthMask(true);
     gl.disable(gl.BLEND);
 
+    const storm = clampNumber(state.stormIntensity ?? 0, 0, 1);
+
     // 1) Terrain top surface
     gl.useProgram(terrainProg);
     gl.uniformMatrix4fv(tLoc.uMvp, false, mvp);
     gl.uniform1f(tLoc.uMode, MODE_INDEX[state.mode]);
     gl.uniform1f(tLoc.uWaterY, waterY);
     gl.uniform1f(tLoc.uTime, state.timeSec);
+    gl.uniform1f(tLoc.uStorm, storm);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, terrainVbo);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, terrainIbo);
@@ -771,6 +781,7 @@ export function createDioramaRenderer(canvas: HTMLCanvasElement, grid: DecodedDi
     gl.uniformMatrix4fv(sLoc.uMvp, false, mvp);
     gl.uniform1f(sLoc.uWaterY, waterY);
     gl.uniform1f(sLoc.uIsBuildings, 0);
+    gl.uniform1f(sLoc.uStorm, storm);
 
     const sStride = 9 * 4;
     gl.bindBuffer(gl.ARRAY_BUFFER, skirtVbo);

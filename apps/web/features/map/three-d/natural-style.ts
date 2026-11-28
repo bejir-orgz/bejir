@@ -1,6 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import mlcontour from "maplibre-contour";
+import { westJavaBasemap } from "../basemap";
 
 export const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const AWS_TERRARIUM_URL = "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png";
@@ -13,6 +14,7 @@ export const MAPLIBRE_IDS = {
   contourSource: "sibajawa-contour-source",
   satelliteSource: "sibajawa-satellite-source",
   satelliteLayer: "sibajawa-satellite-layer",
+  streetLayer: "sibajawa-osm-streets",
   hillshadeLayer: "sibajawa-hillshade-layer",
   contourLinesLayer: "sibajawa-contour-lines",
   contourLabelsLayer: "sibajawa-contour-labels",
@@ -22,6 +24,7 @@ export const MAPLIBRE_IDS = {
   thematicLineLayer: "sibajawa-thematic-line",
   riversSource: "sibajawa-rivers-source",
   riversLineLayer: "sibajawa-rivers-line",
+  riversFlowLayer: "sibajawa-rivers-flow",
   simHitSource: "sibajawa-sim-hit-source",
   simHitFillLayer: "sibajawa-sim-hit-fill",
   simHitLineLayer: "sibajawa-sim-hit-line",
@@ -32,6 +35,8 @@ export const MAPLIBRE_IDS = {
   simOutlineStrokeLayer: "sibajawa-sim-outline-stroke",
   simPointSource: "sibajawa-sim-point-source",
   simPointLayer: "sibajawa-sim-point-layer",
+  regionSpotlightSource: "sibajawa-region-spotlight-source",
+  regionSpotlightLayer: "sibajawa-region-spotlight-layer",
   boundarySource: "sibajawa-boundary-source",
   boundaryFillLayer: "sibajawa-boundary-fill",
   boundaryLineLayer: "sibajawa-boundary-line",
@@ -42,6 +47,7 @@ export const MAPLIBRE_IDS = {
   evacRoutePointsLayer: "sibajawa-evac-route-points-layer",
   evacSitesSource: "sibajawa-evac-sites-source",
   evacSitesLayer: "sibajawa-evac-sites-layer",
+  evacSitesIconsLayer: "sibajawa-evac-sites-icons",
 } as const;
 
 let sharedDemSource: InstanceType<typeof mlcontour.DemSource> | null = null;
@@ -226,6 +232,23 @@ export function installNatural3DLayers(
       firstLabelId,
     );
   }
+
+  map.addSource(MAPLIBRE_IDS.streetLayer, {
+    type: "raster",
+    tiles: [westJavaBasemap.tileUrl],
+    tileSize: 256,
+    maxzoom: westJavaBasemap.maxZoom,
+    attribution: westJavaBasemap.attribution,
+  });
+  map.addLayer(
+    {
+      id: MAPLIBRE_IDS.streetLayer,
+      type: "raster",
+      source: MAPLIBRE_IDS.streetLayer,
+      layout: { visibility: "none" },
+    },
+    MAPLIBRE_IDS.contourLinesLayer,
+  );
 
   if (!map.getLayer(MAPLIBRE_IDS.buildings3dLayer) && map.getSource("openmaptiles")) {
     map.addLayer(

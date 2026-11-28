@@ -625,14 +625,24 @@
 .tutorialSearchHit strong { font-size: 11px; font-weight: 600; color: #172554; }
 .tutorialSearchHit span { font-size: 10px; color: #475569; font-variant-numeric: tabular-nums; }
 
+.tutorialSimCard {
+  width: min(264px, calc(100% - 24px));
+}
 .tutorialSimHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   color: #334155;
 }
-.tutorialSimHead strong { color: #2563eb; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tutorialSimHead strong {
+  color: #2563eb;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .tutorialSimRange {
   display: block;
   width: 100%;
