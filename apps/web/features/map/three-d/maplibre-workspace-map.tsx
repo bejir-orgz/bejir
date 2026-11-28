@@ -46,6 +46,7 @@ import {
   formatStraightDistance,
   normalizeEvacuationCategory,
 } from "@/features/evacuation/nearby-fallback";
+import { fetchRouteToSite, safeEvacNote, type SafeRoute } from "@/features/evacuation/safe-route";
 import { riverTileMaxZoom, riverTileMinZoom, riverTileTemplate, riverVillageStatus } from "@/features/rivers/tiles";
 import type { RiverMode } from "@/features/rivers/use-river-mode";
 import { riverViewportLoader } from "@/features/rivers/viewport";
@@ -1585,15 +1586,26 @@ export function MapLibreWorkspaceMap({
     if (isGeoJsonSource(pSrc)) pSrc.setData(emptyCollection);
     const originCoord: [number, number] = [origin.lng, origin.lat];
     const destCoord: [number, number] = [match.longitude, match.latitude];
-    routeOverlayRef.current = {
-      lines: [sampleGuideLine(originCoord, destCoord, 16)],
-      origin: originCoord,
-      dest: destCoord,
-      color: "#15803d",
-      dashed: true,
-      destLabel: match.name.length > 28 ? `${match.name.slice(0, 27)}...` : match.name,
+    const drawGuide = (road: SafeRoute | null) => {
+      routeOverlayRef.current = {
+        // A real road path needs no interpolation; the straight fallback still does.
+        lines: road ? road.lines : [sampleGuideLine(originCoord, destCoord, 16)],
+        origin: originCoord,
+        dest: destCoord,
+        color: "#15803d",
+        dashed: !road,
+        destLabel: match.name.length > 28 ? `${match.name.slice(0, 27)}...` : match.name,
+      };
+      triggerRouteRevealRef.current();
     };
-    triggerRouteRevealRef.current();
+    drawGuide(null);
+    const safeRouteController = new AbortController();
+    // The destination is already terrain-checked; ask the road network how to reach it.
+    void fetchRouteToSite(origin, match.id, safeRouteController.signal).then((road) => {
+      if (safeRouteController.signal.aborted) return;
+      if (road) drawGuide(road);
+      onSafeEvacNoteChange(safeEvacNote(match, road));
+    });
 
     const minLng = Math.min(origin.lng, match.longitude);
     const maxLng = Math.max(origin.lng, match.longitude);
@@ -1614,11 +1626,10 @@ export function MapLibreWorkspaceMap({
       },
     );
 
-    const elevLabel = match.elevationM !== null ? ` (${match.elevationM.toLocaleString("id-ID")} mdpl)` : "";
-    const away = formatStraightDistance(match.distanceM);
-    onSafeEvacNoteChange(`Evakuasi aman terdekat: ${match.name}${elevLabel} · ${away} garis lurus, di luar zona simulasi.`);
+    onSafeEvacNoteChange("Mencari rute jalan ke titik evakuasi aman…");
 
     return () => {
+      safeRouteController.abort();
       clearSafeGuide();
     };
   }, [

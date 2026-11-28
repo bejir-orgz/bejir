@@ -5,7 +5,7 @@ import type { Map as LeafletMap } from "leaflet";
 import type { MultiPolygon, Polygon } from "geojson";
 import type { ThematicCollection } from "@/features/geography/thematic-geometry";
 import type { EvacuationSite } from "@/features/evacuation/types";
-import { formatStraightDistance } from "@/features/evacuation/nearby-fallback";
+import { fetchRouteToSite, safeEvacNote } from "@/features/evacuation/safe-route";
 import { useRegionSelection } from "@/features/regions/region-selection";
 import {
   computeSimulationStats,
@@ -615,16 +615,23 @@ export function MapSimulationLayer({
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
+    const controller = new AbortController();
 
-    void import("leaflet").then((L) => {
+    void (async () => {
+      // The destination is already terrain-checked; ask the road network how to reach it.
+      const road = await fetchRouteToSite(origin, match.id, controller.signal);
+      const L = await import("leaflet");
       if (cancelled) return;
-      const guide = L.polyline(
-        [
-          [origin.lat, origin.lng],
-          [match.latitude, match.longitude],
-        ],
-        { color: "#15803d", weight: 3, dashArray: "6 6" },
-      ).addTo(map);
+      const guide = road
+        ? L.polyline(road.lines.map((line) => line.map(([lng, lat]) => [lat, lng] as [number, number])),
+          { color: "#15803d", weight: 4 }).addTo(map)
+        : L.polyline(
+          [
+            [origin.lat, origin.lng],
+            [match.latitude, match.longitude],
+          ],
+          { color: "#15803d", weight: 3, dashArray: "6 6" },
+        ).addTo(map);
       const originMark = L.circleMarker([origin.lat, origin.lng], {
         radius: 6.5,
         color: "#111827",
@@ -649,13 +656,12 @@ export function MapSimulationLayer({
       };
 
       map.fitBounds(guide.getBounds(), { paddingTopLeft: [48, 72], paddingBottomRight: [48, 260], maxZoom: 15 });
-      const elevLabel = match.elevationM !== null ? ` (${match.elevationM.toLocaleString("id-ID")} mdpl)` : "";
-      const away = formatStraightDistance(match.distanceM);
-      onSafeEvacNoteChange(`Evakuasi aman terdekat: ${match.name}${elevLabel} · ${away} garis lurus, di luar zona simulasi.`);
-    });
+      onSafeEvacNoteChange(safeEvacNote(match, road));
+    })();
 
     return () => {
       cancelled = true;
+      controller.abort();
       cleanup?.();
     };
   }, [map, enabled, safeEvacRequestNonce, pack, resolved, mode, params, evacuationSites, onSafeEvacNoteChange]);
