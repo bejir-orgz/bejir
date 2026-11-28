@@ -243,7 +243,6 @@ export function MapLibreWorkspaceMap({
   simParams,
   simPaused,
   simTarget,
-  focusRequest,
   userLocation,
   userLocateRequest,
   locatingUser = false,
@@ -272,7 +271,6 @@ export function MapLibreWorkspaceMap({
   simParams: SimulationParams;
   simPaused: boolean;
   simTarget: { regencyId: number; districtId: number | null; point: { lat: number; lng: number } | null } | null;
-  focusRequest: { lat: number; lng: number; nonce: number } | null;
   userLocation?: UserLocation | null;
   userLocateRequest?: UserLocateRequest | null;
   locatingUser?: boolean;
@@ -1470,23 +1468,6 @@ export function MapLibreWorkspaceMap({
       }
     }
   }, [mapReady, simulationOpen, thematicCollection, resolvedSim, simMode]);
-
-  // 11) Respond to "Lihat Dekat 3D (Gedung & Kontur)" button request.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map || !focusRequest) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setIs3d(true);
-    map.setMaxPitch(maxPitch);
-    setShowBuildings3d(true);
-    map.flyTo({
-      center: [focusRequest.lng, focusRequest.lat],
-      zoom: 15.2,
-      pitch: 58,
-      bearing: reduced ? 0 : -20,
-      duration: reduced ? 0 : 1200,
-    });
-  }, [mapReady, focusRequest]);
 
   // 11a) Sync actual user GPS accuracy ring and screen-projected blue GPS dot.
   useEffect(() => {

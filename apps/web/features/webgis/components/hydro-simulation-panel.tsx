@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  IconBuildingSkyscraper,
   IconChevronDown,
   IconCurrentLocation,
   IconLoader2,
@@ -58,14 +57,12 @@ export function HydroSimulationPanel({
   selectedRegion,
   stats,
   safeEvacNote,
-  canZoom3d,
   locatingUser = false,
   onLocateForSimulation,
   onModeChange,
   onScopeChange,
   onParamsChange,
   onTogglePause,
-  onZoomClose3d,
   onFindSafeEvac,
   onPickExample,
   onResetRegion,
@@ -78,14 +75,12 @@ export function HydroSimulationPanel({
   selectedRegion: SelectedSimRegion | null;
   stats: SimulationStats | null;
   safeEvacNote: string | null;
-  canZoom3d: boolean;
   locatingUser?: boolean;
   onLocateForSimulation?: () => void;
   onModeChange: (mode: SimulationMode) => void;
   onScopeChange: (scope: SimulationScope) => void;
   onParamsChange: (patch: Partial<SimulationParams>) => void;
   onTogglePause: () => void;
-  onZoomClose3d: (center: { lat: number; lng: number }) => void;
   onFindSafeEvac: () => void;
   onPickExample: (regencyId: number, districtId: number | null) => void;
   onResetRegion: () => void;
@@ -295,34 +290,18 @@ export function HydroSimulationPanel({
                 <p className="text-xs text-neutral-600">{selectedRegion.subtitle}</p>
               </div>
 
-              <div className="flex w-full items-center justify-between gap-2">
-                {hasEvacOrigin && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 rounded-2xl"
-                    onClick={onFindSafeEvac}
-                  >
-                    <IconRoute className="size-4" aria-hidden="true" />
-                    <span>Evakuasi Aman</span>
-                  </Button>
-                )}
-                {canZoom3d && stats?.focusCenter && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 rounded-2xl"
-                    onClick={() => {
-                      if (stats.focusCenter) onZoomClose3d(stats.focusCenter);
-                    }}
-                  >
-                    <IconBuildingSkyscraper className="size-4" aria-hidden="true" />
-                    <span>Lihat Dekat 3D</span>
-                  </Button>
-                )}
-              </div>
+              {hasEvacOrigin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full rounded-2xl"
+                  onClick={onFindSafeEvac}
+                >
+                  <IconRoute className="size-4" aria-hidden="true" />
+                  <span>Evakuasi Aman</span>
+                </Button>
+              )}
             </div>
 
             {pointAssessment && (

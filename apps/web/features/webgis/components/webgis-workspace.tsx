@@ -108,7 +108,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   } | null>(null);
   const [simRegion, setSimRegion] = useState<SelectedSimRegion | null>(null);
   const [simStats, setSimStats] = useState<SimulationStats | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ lat: number; lng: number; nonce: number } | null>(null);
   const [safeEvacRequestNonce, setSafeEvacRequestNonce] = useState(0);
   const [safeEvacNote, setSafeEvacNote] = useState<string | null>(null);
   const [evacuationCategories, setEvacuationCategories] = useState<EvacuationCategoryId[]>([
@@ -189,14 +188,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const handlePickSimExample = useCallback((regencyId: number, districtId: number | null) => {
     setSimTarget({ regencyId, districtId, point: null });
   }, []);
-
-  const handleZoomClose3d = useCallback(
-    (center: { lat: number; lng: number }) => {
-      if (webglAvailable) setUseClassicMap(false);
-      setFocusRequest({ lat: center.lat, lng: center.lng, nonce: Date.now() });
-    },
-    [webglAvailable],
-  );
 
   function handleFindSafeEvac() {
     if (!filters.layerIds.includes("evacuation")) {
@@ -326,7 +317,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             simParams={simParams}
             simPaused={simPaused}
             simTarget={simTarget}
-            focusRequest={focusRequest}
             userLocation={userLocation}
             userLocateRequest={userLocateRequest}
             locatingUser={locatingUser}
@@ -353,7 +343,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           selectedRegion={simRegion}
           stats={simStats}
           safeEvacNote={safeEvacNote}
-          canZoom3d={webglAvailable === true}
           locatingUser={locatingUser}
           onLocateForSimulation={() => handleLocateUser("simulation")}
           onModeChange={(nextMode) => {
@@ -366,7 +355,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           }}
           onParamsChange={(patch) => setSimParams((prev) => ({ ...prev, ...patch }))}
           onTogglePause={() => setSimPaused((prev) => !prev)}
-          onZoomClose3d={handleZoomClose3d}
           onFindSafeEvac={handleFindSafeEvac}
           onPickExample={(regencyId, districtId) => {
             setSafeEvacNote(null);
@@ -377,7 +365,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             setSimTarget(null);
             setSimRegion(null);
             setSimStats(null);
-            setFocusRequest(null);
             setSafeEvacRequestNonce(0);
             setSafeEvacNote(null);
           }}
