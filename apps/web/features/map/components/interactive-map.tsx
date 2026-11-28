@@ -111,12 +111,12 @@ export function InteractiveMap({
       {readyMap ? children?.(readyMap) : null}
 
       <div className="gis-map-status pointer-events-none absolute bottom-4 left-4 right-4 z-1 flex items-end gap-2 pr-32">
-      <div className="pointer-events-auto flex min-h-9 shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 text-[11px] text-neutral-800">
+      <div className="pointer-events-auto flex shrink-0 items-center rounded-full bg-white text-[11px] text-neutral-800">
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="size-7 rounded-lg text-neutral-700"
+          className="size-6 rounded-full text-neutral-900"
           aria-expanded={metadataOpen}
           aria-label="Metadata peta OpenStreetMap"
           title="Metadata peta"
@@ -125,7 +125,7 @@ export function InteractiveMap({
           <IconInfoCircle className="size-4" aria-hidden="true" />
         </Button>
         {metadataOpen && (
-          <a href="https://www.openstreetmap.org/copyright" className="px-2 whitespace-nowrap hover:underline">
+          <a href="https://www.openstreetmap.org/copyright" className="pr-2 whitespace-nowrap hover:underline">
             © OpenStreetMap
           </a>
         )}
