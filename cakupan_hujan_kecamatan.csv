@@ -1,628 +1,628 @@
-code_kec,nama_kec,nama_kab,n_piksel_kecamatan,n_piksel_hujan,cakupan_persen,status
-32.16.03,Sukawangi,Bekasi,77000,0,0.00,KOSONG
-32.16.04,Tambelang,Bekasi,39968,0,0.00,KOSONG
-32.16.05,Tambun Utara,Bekasi,39421,0,0.00,KOSONG
-32.16.10,Karang Bahagia,Bekasi,51688,0,0.00,KOSONG
-32.16.14,Sukakarya,Bekasi,53195,0,0.00,KOSONG
-32.16.15,Sukatani,Bekasi,42473,0,0.00,KOSONG
-32.16.16,Cabangbungin,Bekasi,55429,0,0.00,KOSONG
-32.16.02,Babelan,Bekasi,71870,1338,1.86,KRITIS
-32.15.08,Batujaya,Karawang,87409,4812,5.51,KRITIS
-32.16.07,Cibitung,Bekasi,50354,12392,24.61,KRITIS
-32.75.01,Bekasi Timur,Kota Bekasi,16257,4053,24.93,KRITIS
-32.75.03,Bekasi Utara,Kota Bekasi,23121,7232,31.28,KRITIS
-32.15.12,Pakisjaya,Karawang,73219,33098,45.20,KRITIS
-32.16.17,Muaragembong,Bekasi,146281,68234,46.65,KRITIS
-32.16.13,Pebayuran,Bekasi,105278,52310,49.69,KRITIS
-32.16.01,Tarumajaya,Bekasi,63843,35882,56.20,PARSIAL
-32.16.06,Tambun Selatan,Bekasi,46210,28903,62.55,PARSIAL
-32.15.09,Tirtajaya,Karawang,123332,88355,71.64,PARSIAL
-32.16.12,Kedung Waringin,Bekasi,34382,26469,76.99,PARSIAL
-32.16.11,Cikarang Timur,Bekasi,57859,54096,93.50,PARSIAL
-32.16.09,Cikarang Utara,Bekasi,44780,42095,94.00,PARSIAL
-32.16.08,Cikarang Barat,Bekasi,61120,59771,97.79,OK
-32.12.29,Pasekan,Indramayu,74249,72695,97.91,OK
-32.75.04,Bekasi Selatan,Kota Bekasi,17571,17421,99.15,OK
-32.01.01,Cibinong,Bogor,52234,52234,100.00,OK
-32.01.02,Gunungputri,Bogor,67751,67751,100.00,OK
-32.01.03,Citeureup,Bogor,81428,81428,100.00,OK
-32.01.04,Sukaraja,Bogor,48447,48447,100.00,OK
-32.01.05,Babakan Madang,Bogor,97253,97253,100.00,OK
-32.01.06,Jonggol,Bogor,145861,145861,100.00,OK
-32.01.07,Cileungsi,Bogor,77895,77895,100.00,OK
-32.01.08,Cariu,Bogor,94328,94328,100.00,OK
-32.01.09,Sukamakmur,Bogor,206549,206549,100.00,OK
-32.01.10,Parung,Bogor,30848,30848,100.00,OK
-32.01.11,Gunungsindur,Bogor,54365,54365,100.00,OK
-32.01.12,Kemang,Bogor,37304,37304,100.00,OK
-32.01.13,Bojonggede,Bogor,32396,32396,100.00,OK
-32.01.14,Leuwiliang,Bogor,102505,102505,100.00,OK
-32.01.15,Ciampea,Bogor,37910,37910,100.00,OK
-32.01.16,Cibungbulang,Bogor,41484,41484,100.00,OK
-32.01.17,Pamijahan,Bogor,139304,139304,100.00,OK
-32.01.18,Rumpin,Bogor,154264,154264,100.00,OK
-32.01.19,Jasinga,Bogor,155156,155156,100.00,OK
-32.01.20,Parungpanjang,Bogor,78774,78774,100.00,OK
-32.01.21,Nanggung,Bogor,174775,174775,100.00,OK
-32.01.22,Cigudeg,Bogor,199671,199671,100.00,OK
-32.01.23,Tenjo,Bogor,90224,90224,100.00,OK
-32.01.24,Ciawi,Bogor,40104,40104,100.00,OK
-32.01.25,Cisarua,Bogor,86142,86142,100.00,OK
-32.01.26,Megamendung,Bogor,75493,75493,100.00,OK
-32.01.27,Caringin,Bogor,86559,86559,100.00,OK
-32.01.28,Cijeruk,Bogor,52570,52570,100.00,OK
-32.01.29,Ciomas,Bogor,18909,18909,100.00,OK
-32.01.30,Dramaga,Bogor,28400,28400,100.00,OK
-32.01.31,Tamansari,Bogor,43028,43028,100.00,OK
-32.01.32,Klapanunggal,Bogor,106781,106781,100.00,OK
-32.01.33,Ciseeng,Bogor,43936,43936,100.00,OK
-32.01.34,Rancabungur,Bogor,25146,25146,100.00,OK
-32.01.35,Sukajaya,Bogor,183478,183478,100.00,OK
-32.01.36,Tanjungsari,Bogor,163720,163720,100.00,OK
-32.01.37,Tajurhalang,Bogor,33733,33733,100.00,OK
-32.01.38,Cigombong,Bogor,52489,52489,100.00,OK
-32.01.39,Leuwisadeng,Bogor,41547,41547,100.00,OK
-32.01.40,Tenjolaya,Bogor,41938,41938,100.00,OK
-32.02.01,Palabuhanratu,Sukabumi,101242,101242,100.00,OK
-32.02.02,Simpenan,Sukabumi,192463,192463,100.00,OK
-32.02.03,Cikakak,Sukabumi,126264,126264,100.00,OK
-32.02.04,Bantargadung,Sukabumi,80944,80944,100.00,OK
-32.02.05,Cisolok,Sukabumi,192970,192970,100.00,OK
-32.02.06,Cikidang,Sukabumi,177012,177012,100.00,OK
-32.02.07,Lengkong,Sukabumi,147619,147619,100.00,OK
-32.02.08,Jampangtengah,Sukabumi,228467,228467,100.00,OK
-32.02.09,Warungkiara,Sukabumi,99615,99615,100.00,OK
-32.02.10,Cikembar,Sukabumi,90819,90819,100.00,OK
-32.02.11,Cibadak,Sukabumi,71498,71498,100.00,OK
-32.02.12,Nagrak,Sukabumi,76623,76623,100.00,OK
-32.02.13,Parungkuda,Sukabumi,28747,28747,100.00,OK
-32.02.14,Bojonggenteng,Sukabumi,19241,19241,100.00,OK
-32.02.15,Parakansalak,Sukabumi,42318,42318,100.00,OK
-32.02.16,Cicurug,Sukabumi,51413,51413,100.00,OK
-32.02.17,Cidahu,Sukabumi,38731,38731,100.00,OK
-32.02.18,Kalapanunggal,Sukabumi,54298,54298,100.00,OK
-32.02.19,Kabandungan,Sukabumi,151974,151974,100.00,OK
-32.02.20,Waluran,Sukabumi,116778,116778,100.00,OK
-32.02.21,Jampangkulon,Sukabumi,76881,76881,100.00,OK
-32.02.22,Ciemas,Sukabumi,351390,351390,100.00,OK
-32.02.23,Kalibunder,Sukabumi,101239,101239,100.00,OK
-32.02.24,Surade,Sukabumi,133238,133238,100.00,OK
-32.02.25,Cibitung,Sukabumi,99299,99299,100.00,OK
-32.02.26,Ciracap,Sukabumi,151383,151383,100.00,OK
-32.02.27,Gunungguruh,Sukabumi,26968,26968,100.00,OK
-32.02.28,Cicantayan,Sukabumi,41541,41541,100.00,OK
-32.02.29,Cisaat,Sukabumi,25496,25496,100.00,OK
-32.02.30,Kadudampit,Sukabumi,77312,77312,100.00,OK
-32.02.31,Caringin,Sukabumi,40929,40929,100.00,OK
-32.02.32,Sukabumi,Sukabumi,33897,33897,100.00,OK
-32.02.33,Sukaraja,Sukabumi,46976,46976,100.00,OK
-32.02.34,Kebonpedes,Sukabumi,12719,12719,100.00,OK
-32.02.35,Cireunghas,Sukabumi,32846,32846,100.00,OK
-32.02.36,Sukalarang,Sukabumi,34117,34117,100.00,OK
-32.02.37,Pabuaran,Sukabumi,127749,127749,100.00,OK
-32.02.38,Purabaya,Sukabumi,110796,110796,100.00,OK
-32.02.39,Nyalindung,Sukabumi,119726,119726,100.00,OK
-32.02.40,Gegerbitung,Sukabumi,76639,76639,100.00,OK
-32.02.41,Sagaranten,Sukabumi,132642,132642,100.00,OK
-32.02.42,Curugkembar,Sukabumi,71839,71839,100.00,OK
-32.02.43,Cidolog,Sukabumi,107781,107781,100.00,OK
-32.02.44,Cidadap,Sukabumi,93788,93788,100.00,OK
-32.02.45,Tegalbuleud,Sukabumi,284882,284882,100.00,OK
-32.02.46,Cimanggu,Sukabumi,57114,57114,100.00,OK
-32.02.47,Ciambar,Sukabumi,68148,68148,100.00,OK
-32.03.01,Cianjur,Cianjur,29647,29647,100.00,OK
-32.03.02,Warungkondang,Cianjur,50809,50809,100.00,OK
-32.03.03,Cibeber,Cianjur,139545,139545,100.00,OK
-32.03.04,Cilaku,Cianjur,59107,59107,100.00,OK
-32.03.05,Ciranjang,Cianjur,38068,38068,100.00,OK
-32.03.06,Bonjogpicung,Cianjur,98905,98905,100.00,OK
-32.03.07,Karangtengah,Cianjur,53850,53850,100.00,OK
-32.03.08,Mande,Cianjur,102955,102955,100.00,OK
-32.03.09,Sukaluyu,Cianjur,52304,52304,100.00,OK
-32.03.10,Pacet,Cianjur,46195,46195,100.00,OK
-32.03.11,Cugenang,Cianjur,84755,84755,100.00,OK
-32.03.12,Cikalongkulon,Cianjur,161240,161240,100.00,OK
-32.03.13,Sukaresmi,Cianjur,107281,107281,100.00,OK
-32.03.14,Sukanagara,Cianjur,189766,189766,100.00,OK
-32.03.15,Campaka,Cianjur,153742,153742,100.00,OK
-32.03.16,Takokak,Cianjur,163041,163041,100.00,OK
-32.03.17,Kadupandak,Cianjur,113921,113921,100.00,OK
-32.03.18,Pagelarang,Cianjur,227516,227516,100.00,OK
-32.03.19,Tanggeung,Cianjur,73778,73778,100.00,OK
-32.03.20,Cubinong,Cianjur,258139,258139,100.00,OK
-32.03.21,Sindangbarang,Cianjur,177419,177419,100.00,OK
-32.03.22,Agrabinta,Cianjur,218639,218639,100.00,OK
-32.03.23,Cidaun,Cianjur,328156,328156,100.00,OK
-32.03.24,Naringgul,Cianjur,321020,321020,100.00,OK
-32.03.25,Campakamulya,Cianjur,83594,83594,100.00,OK
-32.03.26,Cikadu,Cianjur,223034,223034,100.00,OK
-32.03.27,Gekbrong,Cianjur,54488,54488,100.00,OK
-32.03.28,Cipanas,Cianjur,75657,75657,100.00,OK
-32.03.29,Cijati,Cianjur,54014,54014,100.00,OK
-32.03.30,Leles,Cianjur,130474,130474,100.00,OK
-32.03.31,Haurwangi,Cianjur,51078,51078,100.00,OK
-32.03.32,Pasirkuda,Cianjur,115772,115772,100.00,OK
-32.04.05,Cileunyi,Bandung,34145,34145,100.00,OK
-32.04.06,Cimenyan,Bandung,53060,53060,100.00,OK
-32.04.07,Cilengkrang,Bandung,39072,39072,100.00,OK
-32.04.08,Bojongsoang,Bandung,31494,31494,100.00,OK
-32.04.09,Margahayu,Bandung,11849,11849,100.00,OK
-32.04.10,Margaasih,Bandung,20190,20190,100.00,OK
-32.04.11,Katapang,Bandung,18070,18070,100.00,OK
-32.04.12,Dayeuhkolot,Bandung,12541,12541,100.00,OK
-32.04.13,Banjaran,Bandung,39630,39630,100.00,OK
-32.04.14,Pameungpeuk,Bandung,15994,15994,100.00,OK
-32.04.15,Pangalengan,Bandung,241055,241055,100.00,OK
-32.04.16,Arjasari,Bandung,70506,70506,100.00,OK
-32.04.17,Cimaung,Bandung,66464,66464,100.00,OK
-32.04.25,Cicalengka,Bandung,46971,46971,100.00,OK
-32.04.26,Nagreg,Bandung,47226,47226,100.00,OK
-32.04.27,Cikancung,Bandung,43598,43598,100.00,OK
-32.04.28,Rancaekek,Bandung,50197,50197,100.00,OK
-32.04.29,Ciparay,Bandung,61233,61233,100.00,OK
-32.04.30,Pacet,Bandung,106466,106466,100.00,OK
-32.04.31,Kertasari,Bandung,151585,151585,100.00,OK
-32.04.32,Baleendah,Bandung,45274,45274,100.00,OK
-32.04.33,Majalaya,Bandung,26869,26869,100.00,OK
-32.04.34,Solokanjeruk,Bandung,27141,27141,100.00,OK
-32.04.35,Paseh,Bandung,53326,53326,100.00,OK
-32.04.36,Ibun,Bandung,61671,61671,100.00,OK
-32.04.37,Soreang,Bandung,27885,27885,100.00,OK
-32.04.38,Pasirjambu,Bandung,223902,223902,100.00,OK
-32.04.39,Ciwidey,Bandung,58052,58052,100.00,OK
-32.04.40,Rancabali,Bandung,171810,171810,100.00,OK
-32.04.44,Cangkuang,Bandung,26304,26304,100.00,OK
-32.04.46,Kutawaringin,Bandung,53124,53124,100.00,OK
-32.05.01,Garut Kota,Garut,33024,33024,100.00,OK
-32.05.02,Karangpawitan,Garut,59463,59463,100.00,OK
-32.05.03,Wanaraja,Garut,25541,25541,100.00,OK
-32.05.04,Tarogong Kaler,Garut,57326,57326,100.00,OK
-32.05.05,Tarogong Kidul,Garut,22081,22081,100.00,OK
-32.05.06,Banyuresmi,Garut,52683,52683,100.00,OK
-32.05.07,Samarang,Garut,63002,63002,100.00,OK
-32.05.08,Pasirwangi,Garut,62650,62650,100.00,OK
-32.05.09,Leles,Garut,77442,77442,100.00,OK
-32.05.10,Kadungora,Garut,43264,43264,100.00,OK
-32.05.11,Leuwigoong,Garut,27697,27697,100.00,OK
-32.05.12,Cibatu,Garut,42978,42978,100.00,OK
-32.05.13,Kersamanah,Garut,26940,26940,100.00,OK
-32.05.14,Malangbong,Garut,116006,116006,100.00,OK
-32.05.15,Sukawening,Garut,41209,41209,100.00,OK
-32.05.16,Karangtengah,Garut,33585,33585,100.00,OK
-32.05.17,Bayongbong,Garut,51861,51861,100.00,OK
-32.05.18,Cigedug,Garut,36295,36295,100.00,OK
-32.05.19,Cilawu,Garut,88949,88949,100.00,OK
-32.05.20,Cisurupan,Garut,101138,101138,100.00,OK
-32.05.21,Sukaresmi,Garut,35129,35129,100.00,OK
-32.05.22,Cikajang,Garut,120319,120319,100.00,OK
-32.05.23,Banjarwangi,Garut,134941,134941,100.00,OK
-32.05.24,Singajaya,Garut,58577,58577,100.00,OK
-32.05.25,Cihurip,Garut,60844,60844,100.00,OK
-32.05.26,Peundeuy,Garut,64631,64631,100.00,OK
-32.05.27,Pameungpeuk,Garut,52194,52194,100.00,OK
-32.05.28,Cisompet,Garut,182380,182380,100.00,OK
-32.05.29,Cibalong,Garut,247498,247498,100.00,OK
-32.05.30,Cikelet,Garut,195928,195928,100.00,OK
-32.05.31,Bungbulang,Garut,188612,188612,100.00,OK
-32.05.32,Mekarmukti,Garut,47643,47643,100.00,OK
-32.05.33,Pakenjeng,Garut,213053,213053,100.00,OK
-32.05.34,Pamulihan,Garut,142339,142339,100.00,OK
-32.05.35,Cisewu,Garut,179298,179298,100.00,OK
-32.05.36,Caringin,Garut,126618,126618,100.00,OK
-32.05.37,Talegong,Garut,121537,121537,100.00,OK
-32.05.38,Bl. Limbangan,Garut,96088,96088,100.00,OK
-32.05.39,Selaawi,Garut,39394,39394,100.00,OK
-32.05.40,Cibiuk,Garut,23340,23340,100.00,OK
-32.05.41,Pangatikan,Garut,23426,23426,100.00,OK
-32.05.42,Sucinaraja,Garut,34065,34065,100.00,OK
-32.06.01,Cipatujah,Tasikmalaya,269287,269287,100.00,OK
-32.06.02,Karangnunggal,Tasikmalaya,172095,172095,100.00,OK
-32.06.03,Cikalong,Tasikmalaya,178723,178723,100.00,OK
-32.06.04,Pancatengah,Tasikmalaya,176832,176832,100.00,OK
-32.06.05,Cikatomas,Tasikmalaya,162184,162184,100.00,OK
-32.06.06,Cibalong,Tasikmalaya,66594,66594,100.00,OK
-32.06.07,Parungponteng,Tasikmalaya,56949,56949,100.00,OK
-32.06.08,Bantarkalong,Tasikmalaya,71191,71191,100.00,OK
-32.06.09,Bojongasih,Tasikmalaya,56578,56578,100.00,OK
-32.06.10,Culamega,Tasikmalaya,96653,96653,100.00,OK
-32.06.11,Bojonggambir,Tasikmalaya,141109,141109,100.00,OK
-32.06.12,Sodonghilir,Tasikmalaya,113427,113427,100.00,OK
-32.06.13,Taraju,Tasikmalaya,70294,70294,100.00,OK
-32.06.14,Salawu,Tasikmalaya,78209,78209,100.00,OK
-32.06.15,Puspahiang,Tasikmalaya,63258,63258,100.00,OK
-32.06.16,Tanjungjaya,Tasikmalaya,43824,43824,100.00,OK
-32.06.17,Sukaraja,Tasikmalaya,52612,52612,100.00,OK
-32.06.18,Salopa,Tasikmalaya,115345,115345,100.00,OK
-32.06.19,Jatiwaras,Tasikmalaya,99182,99182,100.00,OK
-32.06.20,Cineam,Tasikmalaya,82585,82585,100.00,OK
-32.06.21,Karang Jaya,Tasikmalaya,51228,51228,100.00,OK
-32.06.22,Manonjaya,Tasikmalaya,48520,48520,100.00,OK
-32.06.23,Gunung Tanjung,Tasikmalaya,54684,54684,100.00,OK
-32.06.24,Singaparna,Tasikmalaya,22347,22347,100.00,OK
-32.06.25,Mangunreja,Tasikmalaya,29768,29768,100.00,OK
-32.06.26,Sukarame,Tasikmalaya,17748,17748,100.00,OK
-32.06.27,Cigalontang,Tasikmalaya,162006,162006,100.00,OK
-32.06.28,Leuwisari,Tasikmalaya,35161,35161,100.00,OK
-32.06.29,Padakembang,Tasikmalaya,21881,21881,100.00,OK
-32.06.30,Sariwangi,Tasikmalaya,43017,43017,100.00,OK
-32.06.31,Sukaratu,Tasikmalaya,47320,47320,100.00,OK
-32.06.32,Cisayong,Tasikmalaya,56143,56143,100.00,OK
-32.06.33,Sukahening,Tasikmalaya,32168,32168,100.00,OK
-32.06.34,Rajapolah,Tasikmalaya,18297,18297,100.00,OK
-32.06.35,Jamanis,Tasikmalaya,17838,17838,100.00,OK
-32.06.36,Ciawi,Tasikmalaya,49537,49537,100.00,OK
-32.06.37,Kadipaten,Tasikmalaya,47900,47900,100.00,OK
-32.06.38,Pagerageung,Tasikmalaya,71603,71603,100.00,OK
-32.06.39,Sukaresik,Tasikmalaya,19390,19390,100.00,OK
-32.07.01,Ciamis,Ciamis,38094,38094,100.00,OK
-32.07.02,Cikoneng,Ciamis,64133,64133,100.00,OK
-32.07.03,Cijeungjing,Ciamis,67675,67675,100.00,OK
-32.07.04,Sadananya,Ciamis,49205,49205,100.00,OK
-32.07.05,Cidolog,Ciamis,60622,60622,100.00,OK
-32.07.06,Cihaurbeuti,Ciamis,60301,60301,100.00,OK
-32.07.07,Panumbangan,Ciamis,74152,74152,100.00,OK
-32.07.08,Panjalu,Ciamis,78752,78752,100.00,OK
-32.07.09,Kawali,Ciamis,39862,39862,100.00,OK
-32.07.10,Panawangan,Ciamis,89391,89391,100.00,OK
-32.07.11,Cipaku,Ciamis,79506,79506,100.00,OK
-32.07.12,Jatinagara,Ciamis,38101,38101,100.00,OK
-32.07.13,Rajadesa,Ciamis,68275,68275,100.00,OK
-32.07.14,Sukadana,Ciamis,66935,66935,100.00,OK
-32.07.15,Rancah,Ciamis,95671,95671,100.00,OK
-32.07.16,Tambaksari,Ciamis,66955,66955,100.00,OK
-32.07.17,Lakbok,Ciamis,60482,60482,100.00,OK
-32.07.18,Banjarsari,Ciamis,63027,63027,100.00,OK
-32.07.19,Pamarican,Ciamis,140417,140417,100.00,OK
-32.07.29,Cimaragas,Ciamis,29895,29895,100.00,OK
-32.07.30,Cisaga,Ciamis,89475,89475,100.00,OK
-32.07.31,Sindangkasih,Ciamis,33345,33345,100.00,OK
-32.07.32,Baregbeg,Ciamis,47872,47872,100.00,OK
-32.07.33,Sukamantri,Ciamis,56804,56804,100.00,OK
-32.07.34,Lumbung,Ciamis,34860,34860,100.00,OK
-32.07.35,Purwadadi,Ciamis,60577,60577,100.00,OK
-32.07.37,Banjaranyar,Ciamis,123776,123776,100.00,OK
-32.08.01,Kadugede,Kuningan,19669,19669,100.00,OK
-32.08.02,Ciniru,Kuningan,55742,55742,100.00,OK
-32.08.03,Subang,Kuningan,52863,52863,100.00,OK
-32.08.04,Ciwaru,Kuningan,58259,58259,100.00,OK
-32.08.05,Cibingbin,Kuningan,79788,79788,100.00,OK
-32.08.06,Luragung,Kuningan,46374,46374,100.00,OK
-32.08.07,Lebakwangi,Kuningan,21627,21627,100.00,OK
-32.08.08,Garawangi,Kuningan,32980,32980,100.00,OK
-32.08.09,Kuningan,Kuningan,32963,32963,100.00,OK
-32.08.10,Ciawigebang,Kuningan,67454,67454,100.00,OK
-32.08.11,Cidahu,Kuningan,41809,41809,100.00,OK
-32.08.12,Jalaksana,Kuningan,37908,37908,100.00,OK
-32.08.13,Cilimus,Kuningan,40629,40629,100.00,OK
-32.08.14,Mandirancan,Kuningan,37687,37687,100.00,OK
-32.08.15,Selajambe,Kuningan,40302,40302,100.00,OK
-32.08.16,Kramatmulya,Kuningan,18759,18759,100.00,OK
-32.08.17,Darma,Kuningan,60156,60156,100.00,OK
-32.08.18,Cigugur,Kuningan,46963,46963,100.00,OK
-32.08.19,Pasawahan,Kuningan,54539,54539,100.00,OK
-32.08.20,Nusaherang,Kuningan,20085,20085,100.00,OK
-32.08.21,Cipicung,Kuningan,21424,21424,100.00,OK
-32.08.22,Pancalang,Kuningan,21016,21016,100.00,OK
-32.08.23,Japara,Kuningan,30038,30038,100.00,OK
-32.08.24,Cimahi,Kuningan,62495,62495,100.00,OK
-32.08.25,Cilebak,Kuningan,47269,47269,100.00,OK
-32.08.26,Hantara,Kuningan,37937,37937,100.00,OK
-32.08.27,Kalimanggis,Kuningan,22652,22652,100.00,OK
-32.08.28,Cibeureum,Kuningan,43439,43439,100.00,OK
-32.08.29,Karangkancana,Kuningan,74712,74712,100.00,OK
-32.08.30,Maleber,Kuningan,63969,63969,100.00,OK
-32.08.31,Sindangagung,Kuningan,14385,14385,100.00,OK
-32.08.32,Cigandamekar,Kuningan,24130,24130,100.00,OK
-32.09.01,Waled,Cirebon,33454,33454,100.00,OK
-32.09.02,Ciledug,Cirebon,15965,15965,100.00,OK
-32.09.03,Losari,Cirebon,52995,52995,100.00,OK
-32.09.04,Pabedilan,Cirebon,27978,27978,100.00,OK
-32.09.05,Babakan,Cirebon,25693,25693,100.00,OK
-32.09.06,Karangsembung,Cirebon,19549,19549,100.00,OK
-32.09.07,Lemahabang,Cirebon,24892,24892,100.00,OK
-32.09.08,Susukan Lebak,Cirebon,22928,22928,100.00,OK
-32.09.09,Sedong,Cirebon,38233,38233,100.00,OK
-32.09.10,Astanajapura,Cirebon,30094,30094,100.00,OK
-32.09.11,Pangenan,Cirebon,41263,41263,100.00,OK
-32.09.12,Mundu,Cirebon,32672,32672,100.00,OK
-32.09.13,Beber,Cirebon,28592,28592,100.00,OK
-32.09.14,Talun,Cirebon,23390,23390,100.00,OK
-32.09.15,Sumber,Cirebon,29974,29974,100.00,OK
-32.09.16,Dukupuntang,Cirebon,44022,44022,100.00,OK
-32.09.17,Palimanan,Cirebon,20625,20625,100.00,OK
-32.09.18,Plumbon,Cirebon,21378,21378,100.00,OK
-32.09.19,Weru,Cirebon,11241,11241,100.00,OK
-32.09.20,Kedawung,Cirebon,10727,10727,100.00,OK
-32.09.21,Gunung Jati,Cirebon,26358,26358,100.00,OK
-32.09.22,Kepetakan,Cirebon,75549,75549,100.00,OK
-32.09.23,Klangenan,Cirebon,23048,23048,100.00,OK
-32.09.24,Arjawinangun,Cirebon,27288,27288,100.00,OK
-32.09.25,Panguragan,Cirebon,25136,25136,100.00,OK
-32.09.26,Ciwaringin,Cirebon,20697,20697,100.00,OK
-32.09.27,Susukan,Cirebon,57340,57340,100.00,OK
-32.09.28,Gegesik,Cirebon,70218,70218,100.00,OK
-32.09.29,Kaliwedi,Cirebon,32193,32193,100.00,OK
-32.09.30,Gebang,Cirebon,38479,38479,100.00,OK
-32.09.31,Depok,Cirebon,17956,17956,100.00,OK
-32.09.32,Pasaleman,Cirebon,44533,44533,100.00,OK
-32.09.33,Pabuaran,Cirebon,10721,10721,100.00,OK
-32.09.34,Karangwareng,Cirebon,29689,29689,100.00,OK
-32.09.35,Tengah Tani,Cirebon,11175,11175,100.00,OK
-32.09.36,Plered,Cirebon,13273,13273,100.00,OK
-32.09.37,Gempol,Cirebon,35003,35003,100.00,OK
-32.09.38,Greged,Cirebon,35545,35545,100.00,OK
-32.09.39,Suranenggala,Cirebon,28555,28555,100.00,OK
-32.09.40,Jamblang,Cirebon,18371,18371,100.00,OK
-32.10.01,Lemahsugih,Majalengka,91510,91510,100.00,OK
-32.10.02,Bantarujeg,Majalengka,75122,75122,100.00,OK
-32.10.03,Cikijing,Majalengka,41616,41616,100.00,OK
-32.10.04,Talaga,Majalengka,51117,51117,100.00,OK
-32.10.05,Argapura,Majalengka,83036,83036,100.00,OK
-32.10.06,Maja,Majalengka,69966,69966,100.00,OK
-32.10.07,Majalengka,Majalengka,71209,71209,100.00,OK
-32.10.08,Sukahaji,Majalengka,35323,35323,100.00,OK
-32.10.09,Rajagaluh,Majalengka,50298,50298,100.00,OK
-32.10.10,Leuwimunding,Majalengka,31141,31141,100.00,OK
-32.10.11,Jatiwangi,Majalengka,46940,46940,100.00,OK
-32.10.12,Dawuan,Majalengka,34640,34640,100.00,OK
-32.10.13,Kadipaten,Majalengka,25412,25412,100.00,OK
-32.10.14,Kertajati,Majalengka,221983,221983,100.00,OK
-32.10.15,Jatitujuh,Majalengka,93915,93915,100.00,OK
-32.10.16,Ligung,Majalengka,83118,83118,100.00,OK
-32.10.17,Sumberjaya,Majalengka,38925,38925,100.00,OK
-32.10.18,Panyingkiran,Majalengka,24522,24522,100.00,OK
-32.10.19,Palasah,Majalengka,41062,41062,100.00,OK
-32.10.20,Cigasong,Majalengka,31954,31954,100.00,OK
-32.10.21,Sindangwangi,Majalengka,40984,40984,100.00,OK
-32.10.22,Banjaran,Majalengka,39581,39581,100.00,OK
-32.10.23,Cingambul,Majalengka,42647,42647,100.00,OK
-32.10.24,Kasokandel,Majalengka,38952,38952,100.00,OK
-32.10.25,Sindang,Majalengka,28360,28360,100.00,OK
-32.10.26,Malausma,Majalengka,49775,49775,100.00,OK
-32.11.01,Wado,Sumedang,79133,79133,100.00,OK
-32.11.02,Jatinunggal,Sumedang,72184,72184,100.00,OK
-32.11.03,Darmaraja,Sumedang,57164,57164,100.00,OK
-32.11.04,Cibugel,Sumedang,56972,56972,100.00,OK
-32.11.05,Cisitu,Sumedang,70897,70897,100.00,OK
-32.11.06,Situraja,Sumedang,63066,63066,100.00,OK
-32.11.07,Conggeang,Sumedang,130722,130722,100.00,OK
-32.11.08,Paseh,Sumedang,38414,38414,100.00,OK
-32.11.09,Surian,Sumedang,83645,83645,100.00,OK
-32.11.10,Buahdua,Sumedang,122370,122370,100.00,OK
-32.11.11,Tanjungsari,Sumedang,48777,48777,100.00,OK
-32.11.12,Sukasari,Sumedang,44067,44067,100.00,OK
-32.11.13,Pamulihan,Sumedang,60004,60004,100.00,OK
-32.11.14,Cimanggung,Sumedang,48749,48749,100.00,OK
-32.11.15,Jatinangor,Sumedang,28251,28251,100.00,OK
-32.11.16,Rancakalong,Sumedang,63192,63192,100.00,OK
-32.11.17,Sumedang Selatan,Sumedang,107516,107516,100.00,OK
-32.11.18,Sumedang Utara,Sumedang,35590,35590,100.00,OK
-32.11.19,Ganeas,Sumedang,28381,28381,100.00,OK
-32.11.20,Tanjungkerta,Sumedang,48957,48957,100.00,OK
-32.11.21,Tanjungmedar,Sumedang,76998,76998,100.00,OK
-32.11.22,Cimalaka,Sumedang,52815,52815,100.00,OK
-32.11.23,Cisarua,Sumedang,15503,15503,100.00,OK
-32.11.24,Tomo,Sumedang,85364,85364,100.00,OK
-32.11.25,Ujungjaya,Sumedang,96528,96528,100.00,OK
-32.11.26,Jatigede,Sumedang,128286,128286,100.00,OK
-32.12.01,Haurgeulis,Indramayu,72162,72162,100.00,OK
-32.12.02,Kroya,Indramayu,149707,149707,100.00,OK
-32.12.03,Gabuswetan,Indramayu,87248,87248,100.00,OK
-32.12.04,Cikedung,Indramayu,125202,125202,100.00,OK
-32.12.05,Lelea,Indramayu,68119,68119,100.00,OK
-32.12.06,Bangodua,Indramayu,49340,49340,100.00,OK
-32.12.07,Widasari,Indramayu,42966,42966,100.00,OK
-32.12.08,Kertasemaya,Indramayu,43370,43370,100.00,OK
-32.12.09,Krangkeng,Indramayu,69351,69351,100.00,OK
-32.12.10,Karangampel,Indramayu,35545,35545,100.00,OK
-32.12.11,Juntinyuat,Indramayu,59052,59052,100.00,OK
-32.12.12,Sliyeg,Indramayu,60996,60996,100.00,OK
-32.12.13,Jatibarang,Indramayu,47969,47969,100.00,OK
-32.12.14,Balongan,Indramayu,38325,38325,100.00,OK
-32.12.15,Indramayu,Indramayu,60663,60663,100.00,OK
-32.12.16,Sindang,Indramayu,41890,41890,100.00,OK
-32.12.17,Cantigi,Indramayu,96241,96241,100.00,OK
-32.12.18,Lohbener,Indramayu,42299,42299,100.00,OK
-32.12.19,Arahan,Indramayu,38196,38196,100.00,OK
-32.12.20,Losarang,Indramayu,118472,118472,100.00,OK
-32.12.21,Kandanghaur,Indramayu,96744,96744,100.00,OK
-32.12.22,Bongas,Indramayu,55172,55172,100.00,OK
-32.12.23,Anjatan,Indramayu,90696,90696,100.00,OK
-32.12.24,Sukra,Indramayu,50576,50576,100.00,OK
-32.12.25,Gantar,Indramayu,200055,200055,100.00,OK
-32.12.26,Terisi,Indramayu,181276,181276,100.00,OK
-32.12.27,Sukagumiwang,Indramayu,36846,36846,100.00,OK
-32.12.28,Kedokan Bunder,Indramayu,34691,34691,100.00,OK
-32.12.30,Tukdana,Indramayu,84161,84161,100.00,OK
-32.12.31,Patrol,Indramayu,46899,46899,100.00,OK
-32.13.01,Sagalaherang,Subang,62563,62563,100.00,OK
-32.13.02,Cisalak,Subang,110134,110134,100.00,OK
-32.13.03,Subang,Subang,67035,67035,100.00,OK
-32.13.04,Kalijati,Subang,100252,100252,100.00,OK
-32.13.05,Pabuaran,Subang,83836,83836,100.00,OK
-32.13.06,Purwadadi,Subang,86900,86900,100.00,OK
-32.13.07,Pagaden,Subang,54920,54920,100.00,OK
-32.13.08,Binong,Subang,58456,58456,100.00,OK
-32.13.09,Ciasem,Subang,120837,120837,100.00,OK
-32.13.10,Pusakanagara,Subang,70423,70423,100.00,OK
-32.13.11,Pamanukan,Subang,33392,33392,100.00,OK
-32.13.12,Jalancagak,Subang,58861,58861,100.00,OK
-32.13.13,Blanakan,Subang,117716,117716,100.00,OK
-32.13.14,Tanjungsiang,Subang,70105,70105,100.00,OK
-32.13.15,Compreng,Subang,81111,81111,100.00,OK
-32.13.16,Patokbeusi,Subang,102189,102189,100.00,OK
-32.13.17,Cibogo,Subang,71828,71828,100.00,OK
-32.13.18,Cipunagara,Subang,118382,118382,100.00,OK
-32.13.19,Cijambe,Subang,123439,123439,100.00,OK
-32.13.20,Cipeundeuy,Subang,108275,108275,100.00,OK
-32.13.21,Legonkulon,Subang,69955,69955,100.00,OK
-32.13.22,Cikaum,Subang,83826,83826,100.00,OK
-32.13.23,Serangpanjang,Subang,78804,78804,100.00,OK
-32.13.24,Sukasari,Subang,66215,66215,100.00,OK
-32.13.25,Tambakdahan,Subang,71729,71729,100.00,OK
-32.13.26,Kasomalang,Subang,54608,54608,100.00,OK
-32.13.27,Dawuan,Subang,103145,103145,100.00,OK
-32.13.28,Pagaden Barat,Subang,57682,57682,100.00,OK
-32.13.29,Ciater,Subang,70291,70291,100.00,OK
-32.13.30,Pusakajaya,Subang,58494,58494,100.00,OK
-32.14.01,Purwakarta,Purwakarta,27410,27410,100.00,OK
-32.14.02,Campaka,Purwakarta,62156,62156,100.00,OK
-32.14.03,Jatiluhur,Purwakarta,51763,51763,100.00,OK
-32.14.04,Plered,Purwakarta,35015,35015,100.00,OK
-32.14.05,Sukatani,Purwakarta,113429,113429,100.00,OK
-32.14.06,Darangdan,Purwakarta,74111,74111,100.00,OK
-32.14.07,Maniis,Purwakarta,71143,71143,100.00,OK
-32.14.08,Tegalwaru,Purwakarta,76974,76974,100.00,OK
-32.14.09,Wanayasa,Purwakarta,63156,63156,100.00,OK
-32.14.10,Pasawahan,Purwakarta,31689,31689,100.00,OK
-32.14.11,Bojong,Purwakarta,79236,79236,100.00,OK
-32.14.12,Babakancikao,Purwakarta,52964,52964,100.00,OK
-32.14.13,Bungursari,Purwakarta,52084,52084,100.00,OK
-32.14.14,Cibatu,Purwakarta,66176,66176,100.00,OK
-32.14.15,Sukasari,Purwakarta,136751,136751,100.00,OK
-32.14.16,Pondoksalam,Purwakarta,47035,47035,100.00,OK
-32.14.17,Kiarapedes,Purwakarta,63414,63414,100.00,OK
-32.15.01,Karawang Barat,Karawang,43048,43048,100.00,OK
-32.15.02,Pangkalan,Karawang,108222,108222,100.00,OK
-32.15.03,Telukjambe Timur,Karawang,51485,51485,100.00,OK
-32.15.04,Ciampel,Karawang,130788,130788,100.00,OK
-32.15.05,Klari,Karawang,81275,81275,100.00,OK
-32.15.06,Rengasdengklok,Karawang,40657,40657,100.00,OK
-32.15.07,Kutawaluya,Karawang,61775,61775,100.00,OK
-32.15.10,Pedes,Karawang,77348,77348,100.00,OK
-32.15.11,Cibuaya,Karawang,124378,124378,100.00,OK
-32.15.13,Cikampek,Karawang,43054,43054,100.00,OK
-32.15.14,Jatisari,Karawang,60943,60943,100.00,OK
-32.15.15,Cilamaya Wetan,Karawang,88111,88111,100.00,OK
-32.15.16,Tirtamulya,Karawang,51774,51774,100.00,OK
-32.15.17,Telagasari,Karawang,59461,59461,100.00,OK
-32.15.18,Rawamerta,Karawang,57301,57301,100.00,OK
-32.15.19,Lemahabang,Karawang,60302,60302,100.00,OK
-32.15.20,Tempuran,Karawang,104456,104456,100.00,OK
-32.15.21,Majalaya,Karawang,36722,36722,100.00,OK
-32.15.22,Jayakerta,Karawang,45910,45910,100.00,OK
-32.15.23,Cilamaya Kulon,Karawang,74313,74313,100.00,OK
-32.15.24,Banyusari,Karawang,62645,62645,100.00,OK
-32.15.25,Kota Baru,Karawang,37257,37257,100.00,OK
-32.15.26,Karawang Timur,Karawang,34675,34675,100.00,OK
-32.15.27,Telukjambe Barat,Karawang,77568,77568,100.00,OK
-32.15.28,Tegalwaru,Karawang,121619,121619,100.00,OK
-32.15.29,Purwasari,Karawang,35134,35134,100.00,OK
-32.15.30,Cilebar,Karawang,77831,77831,100.00,OK
-32.16.18,Setu,Bekasi,65708,65708,100.00,OK
-32.16.19,Cikarang Selatan,Bekasi,58867,58867,100.00,OK
-32.16.20,Cikarang Pusat,Bekasi,59259,59259,100.00,OK
-32.16.21,Serang Baru,Bekasi,63433,63433,100.00,OK
-32.16.22,Cibarusah,Bekasi,46884,46884,100.00,OK
-32.16.23,Bojongmangu,Bekasi,60807,60807,100.00,OK
-32.17.01,Lembang,Bandung Barat,111142,111142,100.00,OK
-32.17.02,Parongpong,Bandung Barat,43626,43626,100.00,OK
-32.17.03,Cisarua,Bandung Barat,63159,63159,100.00,OK
-32.17.04,Cikalongwetan,Bandung Barat,127151,127151,100.00,OK
-32.17.05,Cipeundeuy,Bandung Barat,119549,119549,100.00,OK
-32.17.06,Ngamprah,Bandung Barat,39121,39121,100.00,OK
-32.17.07,Cipatat,Bandung Barat,133232,133232,100.00,OK
-32.17.08,Padalarang,Bandung Barat,58269,58269,100.00,OK
-32.17.09,Batujajar,Bandung Barat,34477,34477,100.00,OK
-32.17.10,Cihampelas,Bandung Barat,49726,49726,100.00,OK
-32.17.11,Cililin,Bandung Barat,88926,88926,100.00,OK
-32.17.12,Cipongkor,Bandung Barat,91163,91163,100.00,OK
-32.17.13,Rongga,Bandung Barat,126963,126963,100.00,OK
-32.17.14,Sindangkerta,Bandung Barat,106301,106301,100.00,OK
-32.17.15,Gununghalu,Bandung Barat,178569,178569,100.00,OK
-32.17.16,Saguling,Bandung Barat,56043,56043,100.00,OK
-32.18.01,Parigi,Pangandaran,124291,124291,100.00,OK
-32.18.02,Cijulang,Pangandaran,105634,105634,100.00,OK
-32.18.03,Cimerak,Pangandaran,211055,211055,100.00,OK
-32.18.04,Cigugur,Pangandaran,125324,125324,100.00,OK
-32.18.05,Langkaplancar,Pangandaran,231180,231180,100.00,OK
-32.18.06,Mangunjaya,Pangandaran,37257,37257,100.00,OK
-32.18.07,Padaherang,Pangandaran,126851,126851,100.00,OK
-32.18.08,Kalipucang,Pangandaran,115396,115396,100.00,OK
-32.18.09,Pangandaran,Pangandaran,83023,83023,100.00,OK
-32.18.10,Sidamulih,Pangandaran,96693,96693,100.00,OK
-32.71.01,Bogor Selatan,Kota Bogor,33877,33877,100.00,OK
-32.71.02,Bogor Timur,Kota Bogor,11624,11624,100.00,OK
-32.71.03,Bogor Tengah,Kota Bogor,9297,9297,100.00,OK
-32.71.04,Bogor Barat,Kota Bogor,25885,25885,100.00,OK
-32.71.05,Bogor Utara,Kota Bogor,20174,20174,100.00,OK
-32.71.06,Tanah Sareal,Kota Bogor,22899,22899,100.00,OK
-32.72.01,Gunung Puyuh,Kota Sukabumi,5713,5713,100.00,OK
-32.72.02,Cikole,Kota Sukabumi,6897,6897,100.00,OK
-32.72.03,Citamiang,Kota Sukabumi,4443,4443,100.00,OK
-32.72.04,Warudoyong,Kota Sukabumi,8397,8397,100.00,OK
-32.72.05,Baros,Kota Sukabumi,6208,6208,100.00,OK
-32.72.06,Lembursitu,Kota Sukabumi,11892,11892,100.00,OK
-32.72.07,Cibeureum,Kota Sukabumi,10145,10145,100.00,OK
-32.73.01,Sukasari,Kota Bandung,6958,6958,100.00,OK
-32.73.02,Coblong,Kota Bandung,7986,7986,100.00,OK
-32.73.03,Babakan Ciparay,Kota Bandung,7869,7869,100.00,OK
-32.73.04,Bojongloa Kaler,Kota Bandung,3412,3412,100.00,OK
-32.73.05,Andir,Kota Bandung,4678,4678,100.00,OK
-32.73.06,Cicendo,Kota Bandung,8418,8418,100.00,OK
-32.73.07,Sukajadi,Kota Bandung,5794,5794,100.00,OK
-32.73.08,Cidadap,Kota Bandung,8532,8532,100.00,OK
-32.73.09,Bandung Wetan,Kota Bandung,3786,3786,100.00,OK
-32.73.10,Astanaanyar,Kota Bandung,2943,2943,100.00,OK
-32.73.11,Regol,Kota Bandung,5126,5126,100.00,OK
-32.73.12,Batununggal,Kota Bandung,5322,5322,100.00,OK
-32.73.13,Lengkong,Kota Bandung,6442,6442,100.00,OK
-32.73.14,Cibeunying Kidul,Kota Bandung,4593,4593,100.00,OK
-32.73.15,Bandung Kulon,Kota Bandung,7467,7467,100.00,OK
-32.73.16,Kiaracondong,Kota Bandung,6327,6327,100.00,OK
-32.73.17,Bojongloa Kidul,Kota Bandung,5437,5437,100.00,OK
-32.73.18,Cibeunying Kaler,Kota Bandung,5083,5083,100.00,OK
-32.73.19,Sumur Bandung,Kota Bandung,3829,3829,100.00,OK
-32.73.20,Antapani,Kota Bandung,4657,4657,100.00,OK
-32.73.21,Bandung Kidul,Kota Bandung,5889,5889,100.00,OK
-32.73.22,Buahbatu,Kota Bandung,8081,8081,100.00,OK
-32.73.23,Rancasari,Kota Bandung,7649,7649,100.00,OK
-32.73.24,Arcamanik,Kota Bandung,8302,8302,100.00,OK
-32.73.25,Cibiru,Kota Bandung,7360,7360,100.00,OK
-32.73.26,Ujungberung,Kota Bandung,6860,6860,100.00,OK
-32.73.27,Gedebage,Kota Bandung,10815,10815,100.00,OK
-32.73.28,Panyileukan,Kota Bandung,5797,5797,100.00,OK
-32.73.29,Cinambo,Kota Bandung,4679,4679,100.00,OK
-32.73.30,Mandalajati,Kota Bandung,5240,5240,100.00,OK
-32.74.01,Kejaksan,Kota Cirebon,4941,4941,100.00,OK
-32.74.02,Lemahwungkuk,Kota Cirebon,8039,8039,100.00,OK
-32.74.03,Harjamukti,Kota Cirebon,19502,19502,100.00,OK
-32.74.04,Pekalipan,Kota Cirebon,1772,1772,100.00,OK
-32.74.05,Kesambi,Kota Cirebon,9760,9760,100.00,OK
-32.75.02,Bekasi Barat,Kota Bekasi,16570,16570,100.00,OK
-32.75.05,Rawalumbu,Kota Bekasi,18741,18741,100.00,OK
-32.75.06,Medansatria,Kota Bekasi,14675,14675,100.00,OK
-32.75.07,Bantargebang,Kota Bekasi,21377,21377,100.00,OK
-32.75.08,Pondokgede,Kota Bekasi,19369,19369,100.00,OK
-32.75.09,Jatiasih,Kota Bekasi,26970,26970,100.00,OK
-32.75.10,Jatisampurna,Kota Bekasi,22440,22440,100.00,OK
-32.75.11,Mustikajaya,Kota Bekasi,27496,27496,100.00,OK
-32.75.12,Pondokmelati,Kota Bekasi,12220,12220,100.00,OK
-32.76.01,Pancoran Mas,Kota Depok,19826,19826,100.00,OK
-32.76.02,Cimanggis,Kota Depok,24224,24224,100.00,OK
-32.76.03,Sawangan,Kota Depok,28763,28763,100.00,OK
-32.76.04,Limo,Kota Depok,13697,13697,100.00,OK
-32.76.05,Sukmajaya,Kota Depok,19279,19279,100.00,OK
-32.76.06,Beji,Kota Depok,16334,16334,100.00,OK
-32.76.07,Cipayung,Kota Depok,12632,12632,100.00,OK
-32.76.08,Cilodong,Kota Depok,17090,17090,100.00,OK
-32.76.09,Cinere,Kota Depok,11420,11420,100.00,OK
-32.76.10,Tapos,Kota Depok,37130,37130,100.00,OK
-32.76.11,Bojongsari,Kota Depok,21786,21786,100.00,OK
-32.77.01,Cimahi Selatan,Kota Cimahi,19372,19372,100.00,OK
-32.77.02,Cimahi Tengah,Kota Cimahi,12122,12122,100.00,OK
-32.77.03,Cimahi Utara,Kota Cimahi,15711,15711,100.00,OK
-32.78.01,Cihideung,Kota Tasikmalaya,6057,6057,100.00,OK
-32.78.02,Cipedes,Kota Tasikmalaya,10041,10041,100.00,OK
-32.78.03,Tawang,Kota Tasikmalaya,7682,7682,100.00,OK
-32.78.04,Indihiang,Kota Tasikmalaya,12067,12067,100.00,OK
-32.78.05,Kawalu,Kota Tasikmalaya,46283,46283,100.00,OK
-32.78.06,Cibeureum,Kota Tasikmalaya,20692,20692,100.00,OK
-32.78.07,Tamansari,Kota Tasikmalaya,40890,40890,100.00,OK
-32.78.08,Mangkubumi,Kota Tasikmalaya,26843,26843,100.00,OK
-32.78.09,Bungursari,Kota Tasikmalaya,19548,19548,100.00,OK
-32.78.10,Purbaratu,Kota Tasikmalaya,13652,13652,100.00,OK
-32.79.01,Banjar,Kota Banjar,29942,29942,100.00,OK
-32.79.02,Pataruman,Kota Banjar,61177,61177,100.00,OK
-32.79.03,Purwaharja,Kota Banjar,19170,19170,100.00,OK
-32.79.04,Langensari,Kota Banjar,35716,35716,100.00,OK
+code_kec,nama_kec,nama_kab,n_piksel_kecamatan,n_piksel_hujan,cakupan_persen,status,estimasi_mm,metode
+32.16.03,Sukawangi,Bekasi,77000,0,0.00,KOSONG,2198,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.04,Tambelang,Bekasi,39968,0,0.00,KOSONG,2173,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.05,Tambun Utara,Bekasi,39421,0,0.00,KOSONG,2234,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.10,Karang Bahagia,Bekasi,51688,0,0.00,KOSONG,2142,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.14,Sukakarya,Bekasi,53195,0,0.00,KOSONG,1964,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.15,Sukatani,Bekasi,42473,0,0.00,KOSONG,2169,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.16,Cabangbungin,Bekasi,55429,0,0.00,KOSONG,1864,IDW 6 tetangga terdekat (cakupan>=80%)
+32.16.02,Babelan,Bekasi,71870,1338,1.86,KRITIS,,
+32.15.08,Batujaya,Karawang,87409,4812,5.51,KRITIS,,
+32.16.07,Cibitung,Bekasi,50354,12392,24.61,KRITIS,,
+32.75.01,Bekasi Timur,Kota Bekasi,16257,4053,24.93,KRITIS,,
+32.75.03,Bekasi Utara,Kota Bekasi,23121,7232,31.28,KRITIS,,
+32.15.12,Pakisjaya,Karawang,73219,33098,45.20,KRITIS,,
+32.16.17,Muaragembong,Bekasi,146281,68234,46.65,KRITIS,,
+32.16.13,Pebayuran,Bekasi,105278,52310,49.69,KRITIS,,
+32.16.01,Tarumajaya,Bekasi,63843,35882,56.20,PARSIAL,,
+32.16.06,Tambun Selatan,Bekasi,46210,28903,62.55,PARSIAL,,
+32.15.09,Tirtajaya,Karawang,123332,88355,71.64,PARSIAL,,
+32.16.12,Kedung Waringin,Bekasi,34382,26469,76.99,PARSIAL,,
+32.16.11,Cikarang Timur,Bekasi,57859,54096,93.50,PARSIAL,,
+32.16.09,Cikarang Utara,Bekasi,44780,42095,94.00,PARSIAL,,
+32.16.08,Cikarang Barat,Bekasi,61120,59771,97.79,OK,,
+32.12.29,Pasekan,Indramayu,74249,72695,97.91,OK,,
+32.75.04,Bekasi Selatan,Kota Bekasi,17571,17421,99.15,OK,,
+32.01.01,Cibinong,Bogor,52234,52234,100.00,OK,,
+32.01.02,Gunungputri,Bogor,67751,67751,100.00,OK,,
+32.01.03,Citeureup,Bogor,81428,81428,100.00,OK,,
+32.01.04,Sukaraja,Bogor,48447,48447,100.00,OK,,
+32.01.05,Babakan Madang,Bogor,97253,97253,100.00,OK,,
+32.01.06,Jonggol,Bogor,145861,145861,100.00,OK,,
+32.01.07,Cileungsi,Bogor,77895,77895,100.00,OK,,
+32.01.08,Cariu,Bogor,94328,94328,100.00,OK,,
+32.01.09,Sukamakmur,Bogor,206549,206549,100.00,OK,,
+32.01.10,Parung,Bogor,30848,30848,100.00,OK,,
+32.01.11,Gunungsindur,Bogor,54365,54365,100.00,OK,,
+32.01.12,Kemang,Bogor,37304,37304,100.00,OK,,
+32.01.13,Bojonggede,Bogor,32396,32396,100.00,OK,,
+32.01.14,Leuwiliang,Bogor,102505,102505,100.00,OK,,
+32.01.15,Ciampea,Bogor,37910,37910,100.00,OK,,
+32.01.16,Cibungbulang,Bogor,41484,41484,100.00,OK,,
+32.01.17,Pamijahan,Bogor,139304,139304,100.00,OK,,
+32.01.18,Rumpin,Bogor,154264,154264,100.00,OK,,
+32.01.19,Jasinga,Bogor,155156,155156,100.00,OK,,
+32.01.20,Parungpanjang,Bogor,78774,78774,100.00,OK,,
+32.01.21,Nanggung,Bogor,174775,174775,100.00,OK,,
+32.01.22,Cigudeg,Bogor,199671,199671,100.00,OK,,
+32.01.23,Tenjo,Bogor,90224,90224,100.00,OK,,
+32.01.24,Ciawi,Bogor,40104,40104,100.00,OK,,
+32.01.25,Cisarua,Bogor,86142,86142,100.00,OK,,
+32.01.26,Megamendung,Bogor,75493,75493,100.00,OK,,
+32.01.27,Caringin,Bogor,86559,86559,100.00,OK,,
+32.01.28,Cijeruk,Bogor,52570,52570,100.00,OK,,
+32.01.29,Ciomas,Bogor,18909,18909,100.00,OK,,
+32.01.30,Dramaga,Bogor,28400,28400,100.00,OK,,
+32.01.31,Tamansari,Bogor,43028,43028,100.00,OK,,
+32.01.32,Klapanunggal,Bogor,106781,106781,100.00,OK,,
+32.01.33,Ciseeng,Bogor,43936,43936,100.00,OK,,
+32.01.34,Rancabungur,Bogor,25146,25146,100.00,OK,,
+32.01.35,Sukajaya,Bogor,183478,183478,100.00,OK,,
+32.01.36,Tanjungsari,Bogor,163720,163720,100.00,OK,,
+32.01.37,Tajurhalang,Bogor,33733,33733,100.00,OK,,
+32.01.38,Cigombong,Bogor,52489,52489,100.00,OK,,
+32.01.39,Leuwisadeng,Bogor,41547,41547,100.00,OK,,
+32.01.40,Tenjolaya,Bogor,41938,41938,100.00,OK,,
+32.02.01,Palabuhanratu,Sukabumi,101242,101242,100.00,OK,,
+32.02.02,Simpenan,Sukabumi,192463,192463,100.00,OK,,
+32.02.03,Cikakak,Sukabumi,126264,126264,100.00,OK,,
+32.02.04,Bantargadung,Sukabumi,80944,80944,100.00,OK,,
+32.02.05,Cisolok,Sukabumi,192970,192970,100.00,OK,,
+32.02.06,Cikidang,Sukabumi,177012,177012,100.00,OK,,
+32.02.07,Lengkong,Sukabumi,147619,147619,100.00,OK,,
+32.02.08,Jampangtengah,Sukabumi,228467,228467,100.00,OK,,
+32.02.09,Warungkiara,Sukabumi,99615,99615,100.00,OK,,
+32.02.10,Cikembar,Sukabumi,90819,90819,100.00,OK,,
+32.02.11,Cibadak,Sukabumi,71498,71498,100.00,OK,,
+32.02.12,Nagrak,Sukabumi,76623,76623,100.00,OK,,
+32.02.13,Parungkuda,Sukabumi,28747,28747,100.00,OK,,
+32.02.14,Bojonggenteng,Sukabumi,19241,19241,100.00,OK,,
+32.02.15,Parakansalak,Sukabumi,42318,42318,100.00,OK,,
+32.02.16,Cicurug,Sukabumi,51413,51413,100.00,OK,,
+32.02.17,Cidahu,Sukabumi,38731,38731,100.00,OK,,
+32.02.18,Kalapanunggal,Sukabumi,54298,54298,100.00,OK,,
+32.02.19,Kabandungan,Sukabumi,151974,151974,100.00,OK,,
+32.02.20,Waluran,Sukabumi,116778,116778,100.00,OK,,
+32.02.21,Jampangkulon,Sukabumi,76881,76881,100.00,OK,,
+32.02.22,Ciemas,Sukabumi,351390,351390,100.00,OK,,
+32.02.23,Kalibunder,Sukabumi,101239,101239,100.00,OK,,
+32.02.24,Surade,Sukabumi,133238,133238,100.00,OK,,
+32.02.25,Cibitung,Sukabumi,99299,99299,100.00,OK,,
+32.02.26,Ciracap,Sukabumi,151383,151383,100.00,OK,,
+32.02.27,Gunungguruh,Sukabumi,26968,26968,100.00,OK,,
+32.02.28,Cicantayan,Sukabumi,41541,41541,100.00,OK,,
+32.02.29,Cisaat,Sukabumi,25496,25496,100.00,OK,,
+32.02.30,Kadudampit,Sukabumi,77312,77312,100.00,OK,,
+32.02.31,Caringin,Sukabumi,40929,40929,100.00,OK,,
+32.02.32,Sukabumi,Sukabumi,33897,33897,100.00,OK,,
+32.02.33,Sukaraja,Sukabumi,46976,46976,100.00,OK,,
+32.02.34,Kebonpedes,Sukabumi,12719,12719,100.00,OK,,
+32.02.35,Cireunghas,Sukabumi,32846,32846,100.00,OK,,
+32.02.36,Sukalarang,Sukabumi,34117,34117,100.00,OK,,
+32.02.37,Pabuaran,Sukabumi,127749,127749,100.00,OK,,
+32.02.38,Purabaya,Sukabumi,110796,110796,100.00,OK,,
+32.02.39,Nyalindung,Sukabumi,119726,119726,100.00,OK,,
+32.02.40,Gegerbitung,Sukabumi,76639,76639,100.00,OK,,
+32.02.41,Sagaranten,Sukabumi,132642,132642,100.00,OK,,
+32.02.42,Curugkembar,Sukabumi,71839,71839,100.00,OK,,
+32.02.43,Cidolog,Sukabumi,107781,107781,100.00,OK,,
+32.02.44,Cidadap,Sukabumi,93788,93788,100.00,OK,,
+32.02.45,Tegalbuleud,Sukabumi,284882,284882,100.00,OK,,
+32.02.46,Cimanggu,Sukabumi,57114,57114,100.00,OK,,
+32.02.47,Ciambar,Sukabumi,68148,68148,100.00,OK,,
+32.03.01,Cianjur,Cianjur,29647,29647,100.00,OK,,
+32.03.02,Warungkondang,Cianjur,50809,50809,100.00,OK,,
+32.03.03,Cibeber,Cianjur,139545,139545,100.00,OK,,
+32.03.04,Cilaku,Cianjur,59107,59107,100.00,OK,,
+32.03.05,Ciranjang,Cianjur,38068,38068,100.00,OK,,
+32.03.06,Bonjogpicung,Cianjur,98905,98905,100.00,OK,,
+32.03.07,Karangtengah,Cianjur,53850,53850,100.00,OK,,
+32.03.08,Mande,Cianjur,102955,102955,100.00,OK,,
+32.03.09,Sukaluyu,Cianjur,52304,52304,100.00,OK,,
+32.03.10,Pacet,Cianjur,46195,46195,100.00,OK,,
+32.03.11,Cugenang,Cianjur,84755,84755,100.00,OK,,
+32.03.12,Cikalongkulon,Cianjur,161240,161240,100.00,OK,,
+32.03.13,Sukaresmi,Cianjur,107281,107281,100.00,OK,,
+32.03.14,Sukanagara,Cianjur,189766,189766,100.00,OK,,
+32.03.15,Campaka,Cianjur,153742,153742,100.00,OK,,
+32.03.16,Takokak,Cianjur,163041,163041,100.00,OK,,
+32.03.17,Kadupandak,Cianjur,113921,113921,100.00,OK,,
+32.03.18,Pagelarang,Cianjur,227516,227516,100.00,OK,,
+32.03.19,Tanggeung,Cianjur,73778,73778,100.00,OK,,
+32.03.20,Cubinong,Cianjur,258139,258139,100.00,OK,,
+32.03.21,Sindangbarang,Cianjur,177419,177419,100.00,OK,,
+32.03.22,Agrabinta,Cianjur,218639,218639,100.00,OK,,
+32.03.23,Cidaun,Cianjur,328156,328156,100.00,OK,,
+32.03.24,Naringgul,Cianjur,321020,321020,100.00,OK,,
+32.03.25,Campakamulya,Cianjur,83594,83594,100.00,OK,,
+32.03.26,Cikadu,Cianjur,223034,223034,100.00,OK,,
+32.03.27,Gekbrong,Cianjur,54488,54488,100.00,OK,,
+32.03.28,Cipanas,Cianjur,75657,75657,100.00,OK,,
+32.03.29,Cijati,Cianjur,54014,54014,100.00,OK,,
+32.03.30,Leles,Cianjur,130474,130474,100.00,OK,,
+32.03.31,Haurwangi,Cianjur,51078,51078,100.00,OK,,
+32.03.32,Pasirkuda,Cianjur,115772,115772,100.00,OK,,
+32.04.05,Cileunyi,Bandung,34145,34145,100.00,OK,,
+32.04.06,Cimenyan,Bandung,53060,53060,100.00,OK,,
+32.04.07,Cilengkrang,Bandung,39072,39072,100.00,OK,,
+32.04.08,Bojongsoang,Bandung,31494,31494,100.00,OK,,
+32.04.09,Margahayu,Bandung,11849,11849,100.00,OK,,
+32.04.10,Margaasih,Bandung,20190,20190,100.00,OK,,
+32.04.11,Katapang,Bandung,18070,18070,100.00,OK,,
+32.04.12,Dayeuhkolot,Bandung,12541,12541,100.00,OK,,
+32.04.13,Banjaran,Bandung,39630,39630,100.00,OK,,
+32.04.14,Pameungpeuk,Bandung,15994,15994,100.00,OK,,
+32.04.15,Pangalengan,Bandung,241055,241055,100.00,OK,,
+32.04.16,Arjasari,Bandung,70506,70506,100.00,OK,,
+32.04.17,Cimaung,Bandung,66464,66464,100.00,OK,,
+32.04.25,Cicalengka,Bandung,46971,46971,100.00,OK,,
+32.04.26,Nagreg,Bandung,47226,47226,100.00,OK,,
+32.04.27,Cikancung,Bandung,43598,43598,100.00,OK,,
+32.04.28,Rancaekek,Bandung,50197,50197,100.00,OK,,
+32.04.29,Ciparay,Bandung,61233,61233,100.00,OK,,
+32.04.30,Pacet,Bandung,106466,106466,100.00,OK,,
+32.04.31,Kertasari,Bandung,151585,151585,100.00,OK,,
+32.04.32,Baleendah,Bandung,45274,45274,100.00,OK,,
+32.04.33,Majalaya,Bandung,26869,26869,100.00,OK,,
+32.04.34,Solokanjeruk,Bandung,27141,27141,100.00,OK,,
+32.04.35,Paseh,Bandung,53326,53326,100.00,OK,,
+32.04.36,Ibun,Bandung,61671,61671,100.00,OK,,
+32.04.37,Soreang,Bandung,27885,27885,100.00,OK,,
+32.04.38,Pasirjambu,Bandung,223902,223902,100.00,OK,,
+32.04.39,Ciwidey,Bandung,58052,58052,100.00,OK,,
+32.04.40,Rancabali,Bandung,171810,171810,100.00,OK,,
+32.04.44,Cangkuang,Bandung,26304,26304,100.00,OK,,
+32.04.46,Kutawaringin,Bandung,53124,53124,100.00,OK,,
+32.05.01,Garut Kota,Garut,33024,33024,100.00,OK,,
+32.05.02,Karangpawitan,Garut,59463,59463,100.00,OK,,
+32.05.03,Wanaraja,Garut,25541,25541,100.00,OK,,
+32.05.04,Tarogong Kaler,Garut,57326,57326,100.00,OK,,
+32.05.05,Tarogong Kidul,Garut,22081,22081,100.00,OK,,
+32.05.06,Banyuresmi,Garut,52683,52683,100.00,OK,,
+32.05.07,Samarang,Garut,63002,63002,100.00,OK,,
+32.05.08,Pasirwangi,Garut,62650,62650,100.00,OK,,
+32.05.09,Leles,Garut,77442,77442,100.00,OK,,
+32.05.10,Kadungora,Garut,43264,43264,100.00,OK,,
+32.05.11,Leuwigoong,Garut,27697,27697,100.00,OK,,
+32.05.12,Cibatu,Garut,42978,42978,100.00,OK,,
+32.05.13,Kersamanah,Garut,26940,26940,100.00,OK,,
+32.05.14,Malangbong,Garut,116006,116006,100.00,OK,,
+32.05.15,Sukawening,Garut,41209,41209,100.00,OK,,
+32.05.16,Karangtengah,Garut,33585,33585,100.00,OK,,
+32.05.17,Bayongbong,Garut,51861,51861,100.00,OK,,
+32.05.18,Cigedug,Garut,36295,36295,100.00,OK,,
+32.05.19,Cilawu,Garut,88949,88949,100.00,OK,,
+32.05.20,Cisurupan,Garut,101138,101138,100.00,OK,,
+32.05.21,Sukaresmi,Garut,35129,35129,100.00,OK,,
+32.05.22,Cikajang,Garut,120319,120319,100.00,OK,,
+32.05.23,Banjarwangi,Garut,134941,134941,100.00,OK,,
+32.05.24,Singajaya,Garut,58577,58577,100.00,OK,,
+32.05.25,Cihurip,Garut,60844,60844,100.00,OK,,
+32.05.26,Peundeuy,Garut,64631,64631,100.00,OK,,
+32.05.27,Pameungpeuk,Garut,52194,52194,100.00,OK,,
+32.05.28,Cisompet,Garut,182380,182380,100.00,OK,,
+32.05.29,Cibalong,Garut,247498,247498,100.00,OK,,
+32.05.30,Cikelet,Garut,195928,195928,100.00,OK,,
+32.05.31,Bungbulang,Garut,188612,188612,100.00,OK,,
+32.05.32,Mekarmukti,Garut,47643,47643,100.00,OK,,
+32.05.33,Pakenjeng,Garut,213053,213053,100.00,OK,,
+32.05.34,Pamulihan,Garut,142339,142339,100.00,OK,,
+32.05.35,Cisewu,Garut,179298,179298,100.00,OK,,
+32.05.36,Caringin,Garut,126618,126618,100.00,OK,,
+32.05.37,Talegong,Garut,121537,121537,100.00,OK,,
+32.05.38,Bl. Limbangan,Garut,96088,96088,100.00,OK,,
+32.05.39,Selaawi,Garut,39394,39394,100.00,OK,,
+32.05.40,Cibiuk,Garut,23340,23340,100.00,OK,,
+32.05.41,Pangatikan,Garut,23426,23426,100.00,OK,,
+32.05.42,Sucinaraja,Garut,34065,34065,100.00,OK,,
+32.06.01,Cipatujah,Tasikmalaya,269287,269287,100.00,OK,,
+32.06.02,Karangnunggal,Tasikmalaya,172095,172095,100.00,OK,,
+32.06.03,Cikalong,Tasikmalaya,178723,178723,100.00,OK,,
+32.06.04,Pancatengah,Tasikmalaya,176832,176832,100.00,OK,,
+32.06.05,Cikatomas,Tasikmalaya,162184,162184,100.00,OK,,
+32.06.06,Cibalong,Tasikmalaya,66594,66594,100.00,OK,,
+32.06.07,Parungponteng,Tasikmalaya,56949,56949,100.00,OK,,
+32.06.08,Bantarkalong,Tasikmalaya,71191,71191,100.00,OK,,
+32.06.09,Bojongasih,Tasikmalaya,56578,56578,100.00,OK,,
+32.06.10,Culamega,Tasikmalaya,96653,96653,100.00,OK,,
+32.06.11,Bojonggambir,Tasikmalaya,141109,141109,100.00,OK,,
+32.06.12,Sodonghilir,Tasikmalaya,113427,113427,100.00,OK,,
+32.06.13,Taraju,Tasikmalaya,70294,70294,100.00,OK,,
+32.06.14,Salawu,Tasikmalaya,78209,78209,100.00,OK,,
+32.06.15,Puspahiang,Tasikmalaya,63258,63258,100.00,OK,,
+32.06.16,Tanjungjaya,Tasikmalaya,43824,43824,100.00,OK,,
+32.06.17,Sukaraja,Tasikmalaya,52612,52612,100.00,OK,,
+32.06.18,Salopa,Tasikmalaya,115345,115345,100.00,OK,,
+32.06.19,Jatiwaras,Tasikmalaya,99182,99182,100.00,OK,,
+32.06.20,Cineam,Tasikmalaya,82585,82585,100.00,OK,,
+32.06.21,Karang Jaya,Tasikmalaya,51228,51228,100.00,OK,,
+32.06.22,Manonjaya,Tasikmalaya,48520,48520,100.00,OK,,
+32.06.23,Gunung Tanjung,Tasikmalaya,54684,54684,100.00,OK,,
+32.06.24,Singaparna,Tasikmalaya,22347,22347,100.00,OK,,
+32.06.25,Mangunreja,Tasikmalaya,29768,29768,100.00,OK,,
+32.06.26,Sukarame,Tasikmalaya,17748,17748,100.00,OK,,
+32.06.27,Cigalontang,Tasikmalaya,162006,162006,100.00,OK,,
+32.06.28,Leuwisari,Tasikmalaya,35161,35161,100.00,OK,,
+32.06.29,Padakembang,Tasikmalaya,21881,21881,100.00,OK,,
+32.06.30,Sariwangi,Tasikmalaya,43017,43017,100.00,OK,,
+32.06.31,Sukaratu,Tasikmalaya,47320,47320,100.00,OK,,
+32.06.32,Cisayong,Tasikmalaya,56143,56143,100.00,OK,,
+32.06.33,Sukahening,Tasikmalaya,32168,32168,100.00,OK,,
+32.06.34,Rajapolah,Tasikmalaya,18297,18297,100.00,OK,,
+32.06.35,Jamanis,Tasikmalaya,17838,17838,100.00,OK,,
+32.06.36,Ciawi,Tasikmalaya,49537,49537,100.00,OK,,
+32.06.37,Kadipaten,Tasikmalaya,47900,47900,100.00,OK,,
+32.06.38,Pagerageung,Tasikmalaya,71603,71603,100.00,OK,,
+32.06.39,Sukaresik,Tasikmalaya,19390,19390,100.00,OK,,
+32.07.01,Ciamis,Ciamis,38094,38094,100.00,OK,,
+32.07.02,Cikoneng,Ciamis,64133,64133,100.00,OK,,
+32.07.03,Cijeungjing,Ciamis,67675,67675,100.00,OK,,
+32.07.04,Sadananya,Ciamis,49205,49205,100.00,OK,,
+32.07.05,Cidolog,Ciamis,60622,60622,100.00,OK,,
+32.07.06,Cihaurbeuti,Ciamis,60301,60301,100.00,OK,,
+32.07.07,Panumbangan,Ciamis,74152,74152,100.00,OK,,
+32.07.08,Panjalu,Ciamis,78752,78752,100.00,OK,,
+32.07.09,Kawali,Ciamis,39862,39862,100.00,OK,,
+32.07.10,Panawangan,Ciamis,89391,89391,100.00,OK,,
+32.07.11,Cipaku,Ciamis,79506,79506,100.00,OK,,
+32.07.12,Jatinagara,Ciamis,38101,38101,100.00,OK,,
+32.07.13,Rajadesa,Ciamis,68275,68275,100.00,OK,,
+32.07.14,Sukadana,Ciamis,66935,66935,100.00,OK,,
+32.07.15,Rancah,Ciamis,95671,95671,100.00,OK,,
+32.07.16,Tambaksari,Ciamis,66955,66955,100.00,OK,,
+32.07.17,Lakbok,Ciamis,60482,60482,100.00,OK,,
+32.07.18,Banjarsari,Ciamis,63027,63027,100.00,OK,,
+32.07.19,Pamarican,Ciamis,140417,140417,100.00,OK,,
+32.07.29,Cimaragas,Ciamis,29895,29895,100.00,OK,,
+32.07.30,Cisaga,Ciamis,89475,89475,100.00,OK,,
+32.07.31,Sindangkasih,Ciamis,33345,33345,100.00,OK,,
+32.07.32,Baregbeg,Ciamis,47872,47872,100.00,OK,,
+32.07.33,Sukamantri,Ciamis,56804,56804,100.00,OK,,
+32.07.34,Lumbung,Ciamis,34860,34860,100.00,OK,,
+32.07.35,Purwadadi,Ciamis,60577,60577,100.00,OK,,
+32.07.37,Banjaranyar,Ciamis,123776,123776,100.00,OK,,
+32.08.01,Kadugede,Kuningan,19669,19669,100.00,OK,,
+32.08.02,Ciniru,Kuningan,55742,55742,100.00,OK,,
+32.08.03,Subang,Kuningan,52863,52863,100.00,OK,,
+32.08.04,Ciwaru,Kuningan,58259,58259,100.00,OK,,
+32.08.05,Cibingbin,Kuningan,79788,79788,100.00,OK,,
+32.08.06,Luragung,Kuningan,46374,46374,100.00,OK,,
+32.08.07,Lebakwangi,Kuningan,21627,21627,100.00,OK,,
+32.08.08,Garawangi,Kuningan,32980,32980,100.00,OK,,
+32.08.09,Kuningan,Kuningan,32963,32963,100.00,OK,,
+32.08.10,Ciawigebang,Kuningan,67454,67454,100.00,OK,,
+32.08.11,Cidahu,Kuningan,41809,41809,100.00,OK,,
+32.08.12,Jalaksana,Kuningan,37908,37908,100.00,OK,,
+32.08.13,Cilimus,Kuningan,40629,40629,100.00,OK,,
+32.08.14,Mandirancan,Kuningan,37687,37687,100.00,OK,,
+32.08.15,Selajambe,Kuningan,40302,40302,100.00,OK,,
+32.08.16,Kramatmulya,Kuningan,18759,18759,100.00,OK,,
+32.08.17,Darma,Kuningan,60156,60156,100.00,OK,,
+32.08.18,Cigugur,Kuningan,46963,46963,100.00,OK,,
+32.08.19,Pasawahan,Kuningan,54539,54539,100.00,OK,,
+32.08.20,Nusaherang,Kuningan,20085,20085,100.00,OK,,
+32.08.21,Cipicung,Kuningan,21424,21424,100.00,OK,,
+32.08.22,Pancalang,Kuningan,21016,21016,100.00,OK,,
+32.08.23,Japara,Kuningan,30038,30038,100.00,OK,,
+32.08.24,Cimahi,Kuningan,62495,62495,100.00,OK,,
+32.08.25,Cilebak,Kuningan,47269,47269,100.00,OK,,
+32.08.26,Hantara,Kuningan,37937,37937,100.00,OK,,
+32.08.27,Kalimanggis,Kuningan,22652,22652,100.00,OK,,
+32.08.28,Cibeureum,Kuningan,43439,43439,100.00,OK,,
+32.08.29,Karangkancana,Kuningan,74712,74712,100.00,OK,,
+32.08.30,Maleber,Kuningan,63969,63969,100.00,OK,,
+32.08.31,Sindangagung,Kuningan,14385,14385,100.00,OK,,
+32.08.32,Cigandamekar,Kuningan,24130,24130,100.00,OK,,
+32.09.01,Waled,Cirebon,33454,33454,100.00,OK,,
+32.09.02,Ciledug,Cirebon,15965,15965,100.00,OK,,
+32.09.03,Losari,Cirebon,52995,52995,100.00,OK,,
+32.09.04,Pabedilan,Cirebon,27978,27978,100.00,OK,,
+32.09.05,Babakan,Cirebon,25693,25693,100.00,OK,,
+32.09.06,Karangsembung,Cirebon,19549,19549,100.00,OK,,
+32.09.07,Lemahabang,Cirebon,24892,24892,100.00,OK,,
+32.09.08,Susukan Lebak,Cirebon,22928,22928,100.00,OK,,
+32.09.09,Sedong,Cirebon,38233,38233,100.00,OK,,
+32.09.10,Astanajapura,Cirebon,30094,30094,100.00,OK,,
+32.09.11,Pangenan,Cirebon,41263,41263,100.00,OK,,
+32.09.12,Mundu,Cirebon,32672,32672,100.00,OK,,
+32.09.13,Beber,Cirebon,28592,28592,100.00,OK,,
+32.09.14,Talun,Cirebon,23390,23390,100.00,OK,,
+32.09.15,Sumber,Cirebon,29974,29974,100.00,OK,,
+32.09.16,Dukupuntang,Cirebon,44022,44022,100.00,OK,,
+32.09.17,Palimanan,Cirebon,20625,20625,100.00,OK,,
+32.09.18,Plumbon,Cirebon,21378,21378,100.00,OK,,
+32.09.19,Weru,Cirebon,11241,11241,100.00,OK,,
+32.09.20,Kedawung,Cirebon,10727,10727,100.00,OK,,
+32.09.21,Gunung Jati,Cirebon,26358,26358,100.00,OK,,
+32.09.22,Kepetakan,Cirebon,75549,75549,100.00,OK,,
+32.09.23,Klangenan,Cirebon,23048,23048,100.00,OK,,
+32.09.24,Arjawinangun,Cirebon,27288,27288,100.00,OK,,
+32.09.25,Panguragan,Cirebon,25136,25136,100.00,OK,,
+32.09.26,Ciwaringin,Cirebon,20697,20697,100.00,OK,,
+32.09.27,Susukan,Cirebon,57340,57340,100.00,OK,,
+32.09.28,Gegesik,Cirebon,70218,70218,100.00,OK,,
+32.09.29,Kaliwedi,Cirebon,32193,32193,100.00,OK,,
+32.09.30,Gebang,Cirebon,38479,38479,100.00,OK,,
+32.09.31,Depok,Cirebon,17956,17956,100.00,OK,,
+32.09.32,Pasaleman,Cirebon,44533,44533,100.00,OK,,
+32.09.33,Pabuaran,Cirebon,10721,10721,100.00,OK,,
+32.09.34,Karangwareng,Cirebon,29689,29689,100.00,OK,,
+32.09.35,Tengah Tani,Cirebon,11175,11175,100.00,OK,,
+32.09.36,Plered,Cirebon,13273,13273,100.00,OK,,
+32.09.37,Gempol,Cirebon,35003,35003,100.00,OK,,
+32.09.38,Greged,Cirebon,35545,35545,100.00,OK,,
+32.09.39,Suranenggala,Cirebon,28555,28555,100.00,OK,,
+32.09.40,Jamblang,Cirebon,18371,18371,100.00,OK,,
+32.10.01,Lemahsugih,Majalengka,91510,91510,100.00,OK,,
+32.10.02,Bantarujeg,Majalengka,75122,75122,100.00,OK,,
+32.10.03,Cikijing,Majalengka,41616,41616,100.00,OK,,
+32.10.04,Talaga,Majalengka,51117,51117,100.00,OK,,
+32.10.05,Argapura,Majalengka,83036,83036,100.00,OK,,
+32.10.06,Maja,Majalengka,69966,69966,100.00,OK,,
+32.10.07,Majalengka,Majalengka,71209,71209,100.00,OK,,
+32.10.08,Sukahaji,Majalengka,35323,35323,100.00,OK,,
+32.10.09,Rajagaluh,Majalengka,50298,50298,100.00,OK,,
+32.10.10,Leuwimunding,Majalengka,31141,31141,100.00,OK,,
+32.10.11,Jatiwangi,Majalengka,46940,46940,100.00,OK,,
+32.10.12,Dawuan,Majalengka,34640,34640,100.00,OK,,
+32.10.13,Kadipaten,Majalengka,25412,25412,100.00,OK,,
+32.10.14,Kertajati,Majalengka,221983,221983,100.00,OK,,
+32.10.15,Jatitujuh,Majalengka,93915,93915,100.00,OK,,
+32.10.16,Ligung,Majalengka,83118,83118,100.00,OK,,
+32.10.17,Sumberjaya,Majalengka,38925,38925,100.00,OK,,
+32.10.18,Panyingkiran,Majalengka,24522,24522,100.00,OK,,
+32.10.19,Palasah,Majalengka,41062,41062,100.00,OK,,
+32.10.20,Cigasong,Majalengka,31954,31954,100.00,OK,,
+32.10.21,Sindangwangi,Majalengka,40984,40984,100.00,OK,,
+32.10.22,Banjaran,Majalengka,39581,39581,100.00,OK,,
+32.10.23,Cingambul,Majalengka,42647,42647,100.00,OK,,
+32.10.24,Kasokandel,Majalengka,38952,38952,100.00,OK,,
+32.10.25,Sindang,Majalengka,28360,28360,100.00,OK,,
+32.10.26,Malausma,Majalengka,49775,49775,100.00,OK,,
+32.11.01,Wado,Sumedang,79133,79133,100.00,OK,,
+32.11.02,Jatinunggal,Sumedang,72184,72184,100.00,OK,,
+32.11.03,Darmaraja,Sumedang,57164,57164,100.00,OK,,
+32.11.04,Cibugel,Sumedang,56972,56972,100.00,OK,,
+32.11.05,Cisitu,Sumedang,70897,70897,100.00,OK,,
+32.11.06,Situraja,Sumedang,63066,63066,100.00,OK,,
+32.11.07,Conggeang,Sumedang,130722,130722,100.00,OK,,
+32.11.08,Paseh,Sumedang,38414,38414,100.00,OK,,
+32.11.09,Surian,Sumedang,83645,83645,100.00,OK,,
+32.11.10,Buahdua,Sumedang,122370,122370,100.00,OK,,
+32.11.11,Tanjungsari,Sumedang,48777,48777,100.00,OK,,
+32.11.12,Sukasari,Sumedang,44067,44067,100.00,OK,,
+32.11.13,Pamulihan,Sumedang,60004,60004,100.00,OK,,
+32.11.14,Cimanggung,Sumedang,48749,48749,100.00,OK,,
+32.11.15,Jatinangor,Sumedang,28251,28251,100.00,OK,,
+32.11.16,Rancakalong,Sumedang,63192,63192,100.00,OK,,
+32.11.17,Sumedang Selatan,Sumedang,107516,107516,100.00,OK,,
+32.11.18,Sumedang Utara,Sumedang,35590,35590,100.00,OK,,
+32.11.19,Ganeas,Sumedang,28381,28381,100.00,OK,,
+32.11.20,Tanjungkerta,Sumedang,48957,48957,100.00,OK,,
+32.11.21,Tanjungmedar,Sumedang,76998,76998,100.00,OK,,
+32.11.22,Cimalaka,Sumedang,52815,52815,100.00,OK,,
+32.11.23,Cisarua,Sumedang,15503,15503,100.00,OK,,
+32.11.24,Tomo,Sumedang,85364,85364,100.00,OK,,
+32.11.25,Ujungjaya,Sumedang,96528,96528,100.00,OK,,
+32.11.26,Jatigede,Sumedang,128286,128286,100.00,OK,,
+32.12.01,Haurgeulis,Indramayu,72162,72162,100.00,OK,,
+32.12.02,Kroya,Indramayu,149707,149707,100.00,OK,,
+32.12.03,Gabuswetan,Indramayu,87248,87248,100.00,OK,,
+32.12.04,Cikedung,Indramayu,125202,125202,100.00,OK,,
+32.12.05,Lelea,Indramayu,68119,68119,100.00,OK,,
+32.12.06,Bangodua,Indramayu,49340,49340,100.00,OK,,
+32.12.07,Widasari,Indramayu,42966,42966,100.00,OK,,
+32.12.08,Kertasemaya,Indramayu,43370,43370,100.00,OK,,
+32.12.09,Krangkeng,Indramayu,69351,69351,100.00,OK,,
+32.12.10,Karangampel,Indramayu,35545,35545,100.00,OK,,
+32.12.11,Juntinyuat,Indramayu,59052,59052,100.00,OK,,
+32.12.12,Sliyeg,Indramayu,60996,60996,100.00,OK,,
+32.12.13,Jatibarang,Indramayu,47969,47969,100.00,OK,,
+32.12.14,Balongan,Indramayu,38325,38325,100.00,OK,,
+32.12.15,Indramayu,Indramayu,60663,60663,100.00,OK,,
+32.12.16,Sindang,Indramayu,41890,41890,100.00,OK,,
+32.12.17,Cantigi,Indramayu,96241,96241,100.00,OK,,
+32.12.18,Lohbener,Indramayu,42299,42299,100.00,OK,,
+32.12.19,Arahan,Indramayu,38196,38196,100.00,OK,,
+32.12.20,Losarang,Indramayu,118472,118472,100.00,OK,,
+32.12.21,Kandanghaur,Indramayu,96744,96744,100.00,OK,,
+32.12.22,Bongas,Indramayu,55172,55172,100.00,OK,,
+32.12.23,Anjatan,Indramayu,90696,90696,100.00,OK,,
+32.12.24,Sukra,Indramayu,50576,50576,100.00,OK,,
+32.12.25,Gantar,Indramayu,200055,200055,100.00,OK,,
+32.12.26,Terisi,Indramayu,181276,181276,100.00,OK,,
+32.12.27,Sukagumiwang,Indramayu,36846,36846,100.00,OK,,
+32.12.28,Kedokan Bunder,Indramayu,34691,34691,100.00,OK,,
+32.12.30,Tukdana,Indramayu,84161,84161,100.00,OK,,
+32.12.31,Patrol,Indramayu,46899,46899,100.00,OK,,
+32.13.01,Sagalaherang,Subang,62563,62563,100.00,OK,,
+32.13.02,Cisalak,Subang,110134,110134,100.00,OK,,
+32.13.03,Subang,Subang,67035,67035,100.00,OK,,
+32.13.04,Kalijati,Subang,100252,100252,100.00,OK,,
+32.13.05,Pabuaran,Subang,83836,83836,100.00,OK,,
+32.13.06,Purwadadi,Subang,86900,86900,100.00,OK,,
+32.13.07,Pagaden,Subang,54920,54920,100.00,OK,,
+32.13.08,Binong,Subang,58456,58456,100.00,OK,,
+32.13.09,Ciasem,Subang,120837,120837,100.00,OK,,
+32.13.10,Pusakanagara,Subang,70423,70423,100.00,OK,,
+32.13.11,Pamanukan,Subang,33392,33392,100.00,OK,,
+32.13.12,Jalancagak,Subang,58861,58861,100.00,OK,,
+32.13.13,Blanakan,Subang,117716,117716,100.00,OK,,
+32.13.14,Tanjungsiang,Subang,70105,70105,100.00,OK,,
+32.13.15,Compreng,Subang,81111,81111,100.00,OK,,
+32.13.16,Patokbeusi,Subang,102189,102189,100.00,OK,,
+32.13.17,Cibogo,Subang,71828,71828,100.00,OK,,
+32.13.18,Cipunagara,Subang,118382,118382,100.00,OK,,
+32.13.19,Cijambe,Subang,123439,123439,100.00,OK,,
+32.13.20,Cipeundeuy,Subang,108275,108275,100.00,OK,,
+32.13.21,Legonkulon,Subang,69955,69955,100.00,OK,,
+32.13.22,Cikaum,Subang,83826,83826,100.00,OK,,
+32.13.23,Serangpanjang,Subang,78804,78804,100.00,OK,,
+32.13.24,Sukasari,Subang,66215,66215,100.00,OK,,
+32.13.25,Tambakdahan,Subang,71729,71729,100.00,OK,,
+32.13.26,Kasomalang,Subang,54608,54608,100.00,OK,,
+32.13.27,Dawuan,Subang,103145,103145,100.00,OK,,
+32.13.28,Pagaden Barat,Subang,57682,57682,100.00,OK,,
+32.13.29,Ciater,Subang,70291,70291,100.00,OK,,
+32.13.30,Pusakajaya,Subang,58494,58494,100.00,OK,,
+32.14.01,Purwakarta,Purwakarta,27410,27410,100.00,OK,,
+32.14.02,Campaka,Purwakarta,62156,62156,100.00,OK,,
+32.14.03,Jatiluhur,Purwakarta,51763,51763,100.00,OK,,
+32.14.04,Plered,Purwakarta,35015,35015,100.00,OK,,
+32.14.05,Sukatani,Purwakarta,113429,113429,100.00,OK,,
+32.14.06,Darangdan,Purwakarta,74111,74111,100.00,OK,,
+32.14.07,Maniis,Purwakarta,71143,71143,100.00,OK,,
+32.14.08,Tegalwaru,Purwakarta,76974,76974,100.00,OK,,
+32.14.09,Wanayasa,Purwakarta,63156,63156,100.00,OK,,
+32.14.10,Pasawahan,Purwakarta,31689,31689,100.00,OK,,
+32.14.11,Bojong,Purwakarta,79236,79236,100.00,OK,,
+32.14.12,Babakancikao,Purwakarta,52964,52964,100.00,OK,,
+32.14.13,Bungursari,Purwakarta,52084,52084,100.00,OK,,
+32.14.14,Cibatu,Purwakarta,66176,66176,100.00,OK,,
+32.14.15,Sukasari,Purwakarta,136751,136751,100.00,OK,,
+32.14.16,Pondoksalam,Purwakarta,47035,47035,100.00,OK,,
+32.14.17,Kiarapedes,Purwakarta,63414,63414,100.00,OK,,
+32.15.01,Karawang Barat,Karawang,43048,43048,100.00,OK,,
+32.15.02,Pangkalan,Karawang,108222,108222,100.00,OK,,
+32.15.03,Telukjambe Timur,Karawang,51485,51485,100.00,OK,,
+32.15.04,Ciampel,Karawang,130788,130788,100.00,OK,,
+32.15.05,Klari,Karawang,81275,81275,100.00,OK,,
+32.15.06,Rengasdengklok,Karawang,40657,40657,100.00,OK,,
+32.15.07,Kutawaluya,Karawang,61775,61775,100.00,OK,,
+32.15.10,Pedes,Karawang,77348,77348,100.00,OK,,
+32.15.11,Cibuaya,Karawang,124378,124378,100.00,OK,,
+32.15.13,Cikampek,Karawang,43054,43054,100.00,OK,,
+32.15.14,Jatisari,Karawang,60943,60943,100.00,OK,,
+32.15.15,Cilamaya Wetan,Karawang,88111,88111,100.00,OK,,
+32.15.16,Tirtamulya,Karawang,51774,51774,100.00,OK,,
+32.15.17,Telagasari,Karawang,59461,59461,100.00,OK,,
+32.15.18,Rawamerta,Karawang,57301,57301,100.00,OK,,
+32.15.19,Lemahabang,Karawang,60302,60302,100.00,OK,,
+32.15.20,Tempuran,Karawang,104456,104456,100.00,OK,,
+32.15.21,Majalaya,Karawang,36722,36722,100.00,OK,,
+32.15.22,Jayakerta,Karawang,45910,45910,100.00,OK,,
+32.15.23,Cilamaya Kulon,Karawang,74313,74313,100.00,OK,,
+32.15.24,Banyusari,Karawang,62645,62645,100.00,OK,,
+32.15.25,Kota Baru,Karawang,37257,37257,100.00,OK,,
+32.15.26,Karawang Timur,Karawang,34675,34675,100.00,OK,,
+32.15.27,Telukjambe Barat,Karawang,77568,77568,100.00,OK,,
+32.15.28,Tegalwaru,Karawang,121619,121619,100.00,OK,,
+32.15.29,Purwasari,Karawang,35134,35134,100.00,OK,,
+32.15.30,Cilebar,Karawang,77831,77831,100.00,OK,,
+32.16.18,Setu,Bekasi,65708,65708,100.00,OK,,
+32.16.19,Cikarang Selatan,Bekasi,58867,58867,100.00,OK,,
+32.16.20,Cikarang Pusat,Bekasi,59259,59259,100.00,OK,,
+32.16.21,Serang Baru,Bekasi,63433,63433,100.00,OK,,
+32.16.22,Cibarusah,Bekasi,46884,46884,100.00,OK,,
+32.16.23,Bojongmangu,Bekasi,60807,60807,100.00,OK,,
+32.17.01,Lembang,Bandung Barat,111142,111142,100.00,OK,,
+32.17.02,Parongpong,Bandung Barat,43626,43626,100.00,OK,,
+32.17.03,Cisarua,Bandung Barat,63159,63159,100.00,OK,,
+32.17.04,Cikalongwetan,Bandung Barat,127151,127151,100.00,OK,,
+32.17.05,Cipeundeuy,Bandung Barat,119549,119549,100.00,OK,,
+32.17.06,Ngamprah,Bandung Barat,39121,39121,100.00,OK,,
+32.17.07,Cipatat,Bandung Barat,133232,133232,100.00,OK,,
+32.17.08,Padalarang,Bandung Barat,58269,58269,100.00,OK,,
+32.17.09,Batujajar,Bandung Barat,34477,34477,100.00,OK,,
+32.17.10,Cihampelas,Bandung Barat,49726,49726,100.00,OK,,
+32.17.11,Cililin,Bandung Barat,88926,88926,100.00,OK,,
+32.17.12,Cipongkor,Bandung Barat,91163,91163,100.00,OK,,
+32.17.13,Rongga,Bandung Barat,126963,126963,100.00,OK,,
+32.17.14,Sindangkerta,Bandung Barat,106301,106301,100.00,OK,,
+32.17.15,Gununghalu,Bandung Barat,178569,178569,100.00,OK,,
+32.17.16,Saguling,Bandung Barat,56043,56043,100.00,OK,,
+32.18.01,Parigi,Pangandaran,124291,124291,100.00,OK,,
+32.18.02,Cijulang,Pangandaran,105634,105634,100.00,OK,,
+32.18.03,Cimerak,Pangandaran,211055,211055,100.00,OK,,
+32.18.04,Cigugur,Pangandaran,125324,125324,100.00,OK,,
+32.18.05,Langkaplancar,Pangandaran,231180,231180,100.00,OK,,
+32.18.06,Mangunjaya,Pangandaran,37257,37257,100.00,OK,,
+32.18.07,Padaherang,Pangandaran,126851,126851,100.00,OK,,
+32.18.08,Kalipucang,Pangandaran,115396,115396,100.00,OK,,
+32.18.09,Pangandaran,Pangandaran,83023,83023,100.00,OK,,
+32.18.10,Sidamulih,Pangandaran,96693,96693,100.00,OK,,
+32.71.01,Bogor Selatan,Kota Bogor,33877,33877,100.00,OK,,
+32.71.02,Bogor Timur,Kota Bogor,11624,11624,100.00,OK,,
+32.71.03,Bogor Tengah,Kota Bogor,9297,9297,100.00,OK,,
+32.71.04,Bogor Barat,Kota Bogor,25885,25885,100.00,OK,,
+32.71.05,Bogor Utara,Kota Bogor,20174,20174,100.00,OK,,
+32.71.06,Tanah Sareal,Kota Bogor,22899,22899,100.00,OK,,
+32.72.01,Gunung Puyuh,Kota Sukabumi,5713,5713,100.00,OK,,
+32.72.02,Cikole,Kota Sukabumi,6897,6897,100.00,OK,,
+32.72.03,Citamiang,Kota Sukabumi,4443,4443,100.00,OK,,
+32.72.04,Warudoyong,Kota Sukabumi,8397,8397,100.00,OK,,
+32.72.05,Baros,Kota Sukabumi,6208,6208,100.00,OK,,
+32.72.06,Lembursitu,Kota Sukabumi,11892,11892,100.00,OK,,
+32.72.07,Cibeureum,Kota Sukabumi,10145,10145,100.00,OK,,
+32.73.01,Sukasari,Kota Bandung,6958,6958,100.00,OK,,
+32.73.02,Coblong,Kota Bandung,7986,7986,100.00,OK,,
+32.73.03,Babakan Ciparay,Kota Bandung,7869,7869,100.00,OK,,
+32.73.04,Bojongloa Kaler,Kota Bandung,3412,3412,100.00,OK,,
+32.73.05,Andir,Kota Bandung,4678,4678,100.00,OK,,
+32.73.06,Cicendo,Kota Bandung,8418,8418,100.00,OK,,
+32.73.07,Sukajadi,Kota Bandung,5794,5794,100.00,OK,,
+32.73.08,Cidadap,Kota Bandung,8532,8532,100.00,OK,,
+32.73.09,Bandung Wetan,Kota Bandung,3786,3786,100.00,OK,,
+32.73.10,Astanaanyar,Kota Bandung,2943,2943,100.00,OK,,
+32.73.11,Regol,Kota Bandung,5126,5126,100.00,OK,,
+32.73.12,Batununggal,Kota Bandung,5322,5322,100.00,OK,,
+32.73.13,Lengkong,Kota Bandung,6442,6442,100.00,OK,,
+32.73.14,Cibeunying Kidul,Kota Bandung,4593,4593,100.00,OK,,
+32.73.15,Bandung Kulon,Kota Bandung,7467,7467,100.00,OK,,
+32.73.16,Kiaracondong,Kota Bandung,6327,6327,100.00,OK,,
+32.73.17,Bojongloa Kidul,Kota Bandung,5437,5437,100.00,OK,,
+32.73.18,Cibeunying Kaler,Kota Bandung,5083,5083,100.00,OK,,
+32.73.19,Sumur Bandung,Kota Bandung,3829,3829,100.00,OK,,
+32.73.20,Antapani,Kota Bandung,4657,4657,100.00,OK,,
+32.73.21,Bandung Kidul,Kota Bandung,5889,5889,100.00,OK,,
+32.73.22,Buahbatu,Kota Bandung,8081,8081,100.00,OK,,
+32.73.23,Rancasari,Kota Bandung,7649,7649,100.00,OK,,
+32.73.24,Arcamanik,Kota Bandung,8302,8302,100.00,OK,,
+32.73.25,Cibiru,Kota Bandung,7360,7360,100.00,OK,,
+32.73.26,Ujungberung,Kota Bandung,6860,6860,100.00,OK,,
+32.73.27,Gedebage,Kota Bandung,10815,10815,100.00,OK,,
+32.73.28,Panyileukan,Kota Bandung,5797,5797,100.00,OK,,
+32.73.29,Cinambo,Kota Bandung,4679,4679,100.00,OK,,
+32.73.30,Mandalajati,Kota Bandung,5240,5240,100.00,OK,,
+32.74.01,Kejaksan,Kota Cirebon,4941,4941,100.00,OK,,
+32.74.02,Lemahwungkuk,Kota Cirebon,8039,8039,100.00,OK,,
+32.74.03,Harjamukti,Kota Cirebon,19502,19502,100.00,OK,,
+32.74.04,Pekalipan,Kota Cirebon,1772,1772,100.00,OK,,
+32.74.05,Kesambi,Kota Cirebon,9760,9760,100.00,OK,,
+32.75.02,Bekasi Barat,Kota Bekasi,16570,16570,100.00,OK,,
+32.75.05,Rawalumbu,Kota Bekasi,18741,18741,100.00,OK,,
+32.75.06,Medansatria,Kota Bekasi,14675,14675,100.00,OK,,
+32.75.07,Bantargebang,Kota Bekasi,21377,21377,100.00,OK,,
+32.75.08,Pondokgede,Kota Bekasi,19369,19369,100.00,OK,,
+32.75.09,Jatiasih,Kota Bekasi,26970,26970,100.00,OK,,
+32.75.10,Jatisampurna,Kota Bekasi,22440,22440,100.00,OK,,
+32.75.11,Mustikajaya,Kota Bekasi,27496,27496,100.00,OK,,
+32.75.12,Pondokmelati,Kota Bekasi,12220,12220,100.00,OK,,
+32.76.01,Pancoran Mas,Kota Depok,19826,19826,100.00,OK,,
+32.76.02,Cimanggis,Kota Depok,24224,24224,100.00,OK,,
+32.76.03,Sawangan,Kota Depok,28763,28763,100.00,OK,,
+32.76.04,Limo,Kota Depok,13697,13697,100.00,OK,,
+32.76.05,Sukmajaya,Kota Depok,19279,19279,100.00,OK,,
+32.76.06,Beji,Kota Depok,16334,16334,100.00,OK,,
+32.76.07,Cipayung,Kota Depok,12632,12632,100.00,OK,,
+32.76.08,Cilodong,Kota Depok,17090,17090,100.00,OK,,
+32.76.09,Cinere,Kota Depok,11420,11420,100.00,OK,,
+32.76.10,Tapos,Kota Depok,37130,37130,100.00,OK,,
+32.76.11,Bojongsari,Kota Depok,21786,21786,100.00,OK,,
+32.77.01,Cimahi Selatan,Kota Cimahi,19372,19372,100.00,OK,,
+32.77.02,Cimahi Tengah,Kota Cimahi,12122,12122,100.00,OK,,
+32.77.03,Cimahi Utara,Kota Cimahi,15711,15711,100.00,OK,,
+32.78.01,Cihideung,Kota Tasikmalaya,6057,6057,100.00,OK,,
+32.78.02,Cipedes,Kota Tasikmalaya,10041,10041,100.00,OK,,
+32.78.03,Tawang,Kota Tasikmalaya,7682,7682,100.00,OK,,
+32.78.04,Indihiang,Kota Tasikmalaya,12067,12067,100.00,OK,,
+32.78.05,Kawalu,Kota Tasikmalaya,46283,46283,100.00,OK,,
+32.78.06,Cibeureum,Kota Tasikmalaya,20692,20692,100.00,OK,,
+32.78.07,Tamansari,Kota Tasikmalaya,40890,40890,100.00,OK,,
+32.78.08,Mangkubumi,Kota Tasikmalaya,26843,26843,100.00,OK,,
+32.78.09,Bungursari,Kota Tasikmalaya,19548,19548,100.00,OK,,
+32.78.10,Purbaratu,Kota Tasikmalaya,13652,13652,100.00,OK,,
+32.79.01,Banjar,Kota Banjar,29942,29942,100.00,OK,,
+32.79.02,Pataruman,Kota Banjar,61177,61177,100.00,OK,,
+32.79.03,Purwaharja,Kota Banjar,19170,19170,100.00,OK,,
+32.79.04,Langensari,Kota Banjar,35716,35716,100.00,OK,,

@@ -71,7 +71,7 @@ import {
   type SimulationStats,
   type TerrainPack,
 } from "@/features/simulation/terrain-pack";
-import { rainfallCoverageNote } from "@/features/rainfall/coverage";
+import { rainfallDisplay, rainfallValue } from "@/features/rainfall/coverage";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const thematicLabels: Record<string, string> = {
@@ -131,7 +131,7 @@ function thematicFillColor(id: string, row: ThematicProperties, range: [number, 
     return row.kelas_dominan_v2 == null ? "#a3a3a3" : classColors[row.kelas_dominan_v2 - 1] ?? "#a3a3a3";
   }
   if (id === "land-cover") return landCoverColor(row.landcover_dominan);
-  const value = id === "dem" ? row.mean_elevasi_m : row.mean_hujan_mm;
+  const value = id === "dem" ? row.mean_elevasi_m : rainfallValue(row.district_id, row.mean_hujan_mm);
   if (value == null) return "#a3a3a3";
   const [min, max] = range;
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
@@ -152,9 +152,7 @@ function thematicValueText(id: string, row: ThematicProperties): string {
       ? "-"
       : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mdpl`;
   }
-  return row.mean_hujan_mm == null
-    ? "-"
-    : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm/thn`;
+  return rainfallDisplay(row.district_id, row.mean_hujan_mm, "mm/thn").text;
 }
 
 function isGeoJsonSource(source: unknown): source is GeoJSONSource {
@@ -1005,8 +1003,9 @@ export function MapLibreWorkspaceMap({
           districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
           metricLabel: thematicLabels[topLayerId],
           metricValue: thematicValueText(topLayerId, f.properties),
-          // Sebagian kecamatan hanya tertutup CHIRPS separuh; angkanya tampak sah tanpa ini.
-          metricNote: (topLayerId === "rainfall" && rainfallCoverageNote(f.properties.district_id)) || "",
+          // Estimasi dan cakupan sebagian harus terbaca; angkanya tampak sah tanpa ini.
+          metricNote: (topLayerId === "rainfall"
+            && rainfallDisplay(f.properties.district_id, f.properties.mean_hujan_mm, "mm/thn").note) || "",
         },
       }));
 

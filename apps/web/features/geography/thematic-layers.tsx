@@ -5,7 +5,7 @@ import type { Map as LeafletMap } from "leaflet";
 import { isRegionSelected } from "../webgis/region-tree";
 import { landCoverColor } from "./land-cover-colors";
 import { classColors, classLabels } from "./aggregation";
-import { rainfallCoverageNote, RAINFALL_UNAVAILABLE } from "../rainfall/coverage";
+import { rainfallDisplay, rainfallValue } from "../rainfall/coverage";
 import type { ThematicCollection, ThematicProperties } from "./thematic-geometry";
 
 const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", dem: "Rata-rata elevasi", susceptibility: "Kelas kerawanan", "land-cover": "Tutupan lahan dominan" };
@@ -14,8 +14,7 @@ const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", 
 function color(id: string, row: ThematicProperties, range: [number, number]) {
   if (id === "susceptibility") return row.kelas_dominan_v2 == null ? "#a3a3a3" : classColors[row.kelas_dominan_v2 - 1] ?? "#a3a3a3";
   if (id === "land-cover") return landCoverColor(row.landcover_dominan);
-  const field = id === "dem" ? "mean_elevasi_m" : "mean_hujan_mm";
-  const value = row[field];
+  const value = id === "dem" ? row.mean_elevasi_m : rainfallValue(row.district_id, row.mean_hujan_mm);
   if (value == null) return "#a3a3a3";
   const [min, max] = range;
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
@@ -67,14 +66,14 @@ export function ThematicLayers({ map, layerIds, regionIds, onStatus }: {
           style: (feature) => ({ renderer, color: "#525252", weight: 0.6, fillColor: color(id, feature!.properties as ThematicProperties, range), fillOpacity: 0.78 }),
           onEachFeature(feature, layer) {
             const row = feature.properties as ThematicProperties;
+            // Hujan punya rongga cakupan CHIRPS, jadi angkanya lewat satu tempat yang tahu soal itu.
+            const rain = id === "rainfall" ? rainfallDisplay(row.district_id, row.mean_hujan_mm, "mm") : null;
             const value = id === "susceptibility" ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
               : id === "land-cover" ? row.landcover_dominan || "—"
                 : id === "dem" ? row.mean_elevasi_m == null ? "—" : row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " m"
-                  : row.mean_hujan_mm == null ? RAINFALL_UNAVAILABLE : row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " mm";
-            // Sebagian kecamatan hanya tertutup CHIRPS separuh; angkanya tampak sah, jadi harus diterangkan.
-            const coverage = id === "rainfall" ? rainfallCoverageNote(row.district_id) : null;
+                  : rain!.text;
             const text = document.createElement("span");
-            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}.${coverage ? " " + coverage : ""} Periode spasial belum tersedia.`;
+            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}.${rain?.note ? " " + rain.note : ""} Periode spasial belum tersedia.`;
             layer.bindTooltip(text, { sticky: true });
             if (layer instanceof L.Path) {
               layer.on("mouseover", () => {

@@ -3,36 +3,50 @@
  * melebar ke Karawang dan Kota Bekasi: tujuh kecamatan tidak mendapat piksel
  * sama sekali, dua belas lagi hanya sebagian.
  *
- * Yang sebagian justru lebih menyesatkan daripada yang kosong. Babelan memakai
- * 1.338 dari 71.870 piksel wilayahnya, lalu tampil di peta dengan warna biru
- * biasa seolah angkanya mewakili seluruh kecamatan.
+ * Tujuh yang kosong diisi estimasi IDW (inverse distance weighting, pangkat 2)
+ * dari enam kecamatan terdekat yang cakupannya >= 80%. Hujan itu mulus secara
+ * spasial dan rongganya hanya ~24 km, jadi interpolasi masih wajar — tapi
+ * angkanya tetap estimasi, bukan observasi, dan tooltip harus mengatakannya.
+ * Semua hasil jatuh di rentang tetangganya (1.736–2.346 mm), tidak ada yang
+ * melompat keluar.
  *
- * Angka di bawah adalah n_piksel_hujan / n_piksel, dihitung dari
- * hujan_bulanan_kecamatan.csv. Rinciannya ada di cakupan_hujan_kecamatan.csv.
+ * Dua belas yang cakupannya sebagian tetap memakai angka CHIRPS aslinya; yang
+ * perlu diterangkan hanya seberapa kecil wilayah yang terhitung.
  *
- * ponytail: daftar tetap, karena /spatial/layers belum mengirim n_piksel_hujan.
- * Begitu field itu ada, hitung rasionya langsung dari baris dan hapus tabel ini.
+ * Cakupan = n_piksel_hujan / n_piksel dari hujan_bulanan_kecamatan.csv.
+ * Rinciannya ada di cakupan_hujan_kecamatan.csv.
+ *
+ * ponytail: tabel tetap, karena /spatial/layers belum mengirim n_piksel_hujan.
+ * Begitu field itu ada, hitung cakupannya langsung dan pindahkan interpolasi
+ * ke pipeline raster (gdal_fillnodata) supaya tidak hidup di frontend.
  */
-const COVERAGE: Record<number, number> = {
-  493: 0, // Sukawangi
-  494: 0, // Tambelang
-  495: 0, // Tambun Utara
-  500: 0, // Karang Bahagia
-  504: 0, // Sukakarya
-  505: 0, // Sukatani
-  506: 0, // Cabangbungin
-  492: 0.019, // Babelan
-  468: 0.055, // Batujaya
-  497: 0.246, // Cibitung
-  588: 0.249, // Bekasi Timur
-  590: 0.313, // Bekasi Utara
-  472: 0.452, // Pakisjaya
-  507: 0.466, // Muaragembong
-  503: 0.497, // Pebayuran
-  491: 0.562, // Tarumajaya
-  496: 0.625, // Tambun Selatan
-  469: 0.716, // Tirtajaya
-  502: 0.77, // Kedung Waringin
+interface RainfallGap {
+  /** 0..1 bagian wilayah kecamatan yang tertutup raster CHIRPS. */
+  coverage: number;
+  /** mm/tahun hasil IDW, hanya untuk kecamatan yang sama sekali tidak tertutup. */
+  estimate?: number;
+}
+
+const GAPS: Record<number, RainfallGap> = {
+  493: { coverage: 0, estimate: 2198 }, // Sukawangi
+  494: { coverage: 0, estimate: 2173 }, // Tambelang
+  495: { coverage: 0, estimate: 2234 }, // Tambun Utara
+  500: { coverage: 0, estimate: 2142 }, // Karang Bahagia
+  504: { coverage: 0, estimate: 1964 }, // Sukakarya
+  505: { coverage: 0, estimate: 2169 }, // Sukatani
+  506: { coverage: 0, estimate: 1864 }, // Cabangbungin
+  492: { coverage: 0.019 }, // Babelan
+  468: { coverage: 0.055 }, // Batujaya
+  497: { coverage: 0.246 }, // Cibitung
+  588: { coverage: 0.249 }, // Bekasi Timur
+  590: { coverage: 0.313 }, // Bekasi Utara
+  472: { coverage: 0.452 }, // Pakisjaya
+  507: { coverage: 0.466 }, // Muaragembong
+  503: { coverage: 0.497 }, // Pebayuran
+  491: { coverage: 0.562 }, // Tarumajaya
+  496: { coverage: 0.625 }, // Tambun Selatan
+  469: { coverage: 0.716 }, // Tirtajaya
+  502: { coverage: 0.77 }, // Kedung Waringin
 };
 
 /** Di bawah ini rata-rata kecamatan dihitung dari terlalu sedikit wilayah untuk dipercaya. */
@@ -40,23 +54,42 @@ const RELIABLE = 0.8;
 
 /** Kecamatan yang tidak ada di tabel punya cakupan penuh. */
 export function rainfallCoverage(districtId: number): number {
-  return COVERAGE[districtId] ?? 1;
+  return GAPS[districtId]?.coverage ?? 1;
 }
 
-export function hasRainfallData(districtId: number): boolean {
-  return rainfallCoverage(districtId) > 0;
+/** Nilai pengganti untuk kecamatan tanpa cakupan sama sekali, null kalau tidak perlu. */
+export function rainfallEstimate(districtId: number): number | null {
+  return GAPS[districtId]?.estimate ?? null;
 }
 
 /**
- * Satu kalimat yang menerangkan kenapa angkanya kosong atau kenapa tidak boleh
- * dibaca bulat-bulat. Mengembalikan null kalau cakupannya memang memadai.
+ * Nilai yang dipakai untuk mewarnai poligon: angka CHIRPS kalau ada, estimasi
+ * kalau tidak. Tanpa ini tujuh kecamatan tetap kelabu meski tooltipnya berangka,
+ * dan peta masih terbaca rusak.
  */
-export function rainfallCoverageNote(districtId: number): string | null {
-  const coverage = rainfallCoverage(districtId);
-  if (coverage >= RELIABLE) return null;
-  if (coverage === 0) return "Kecamatan ini di luar cakupan data hujan CHIRPS, jadi tidak ada nilai yang bisa ditampilkan.";
-  return `Angka ini hanya dihitung dari ${Math.round(coverage * 100)}% wilayah kecamatan, karena sisanya di luar cakupan CHIRPS.`;
+export function rainfallValue(districtId: number, value: number | null): number | null {
+  return value ?? rainfallEstimate(districtId);
 }
 
-/** Teks pengganti angka ketika memang tidak ada yang bisa ditampilkan. */
-export const RAINFALL_UNAVAILABLE = "Belum tersedia";
+/**
+ * Angka dan keterangannya untuk satu kecamatan, dipakai tooltip 2D maupun 3D.
+ * Estimasi selalu diberi tanda ± supaya tidak pernah terbaca sebagai hasil ukur.
+ */
+export function rainfallDisplay(
+  districtId: number,
+  value: number | null,
+  unit: string,
+): { text: string; note: string | null } {
+  const format = (mm: number) => `${mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ${unit}`;
+  const estimate = rainfallEstimate(districtId);
+  if (value == null) {
+    return estimate === null
+      ? { text: "Belum tersedia", note: "Di luar cakupan CHIRPS." }
+      : { text: `± ${format(estimate)}`, note: "Estimasi dari kecamatan sekitar, di luar cakupan CHIRPS." };
+  }
+  const coverage = rainfallCoverage(districtId);
+  return {
+    text: format(value),
+    note: coverage < RELIABLE ? `Terhitung dari ${Math.round(coverage * 100)}% wilayah kecamatan.` : null,
+  };
+}
