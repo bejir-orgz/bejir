@@ -1,5 +1,3 @@
-import { resolve } from "node:path";
-process.env.BEJIR_PREPARED_DATA_DIR = resolve(import.meta.dirname, "missing-prepared");
 import "../../lib/api/test-setup.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";

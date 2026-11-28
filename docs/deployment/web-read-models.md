@@ -5,40 +5,9 @@ counts from `/api/v1/flood/impacts`. Both are deployed on the configured public 
 The web does not fall back to saved catalog or facility snapshots. Failed API
 requests produce unavailable/error states instead of dummy or historical backup data.
 
-## Required display artifacts
+## Data peta
 
-Two generated files remain active inputs for map performance, not backups:
-
-| File | Purpose | Refresh |
-| --- | --- | --- |
-| boundaries.json | Validated, simplified administrative outlines for map selection and thematic layers | After administrative geometry changes |
-| rivers.json | River display geometry, bounding boxes and exact district intersections | After river/geography imports |
-
-Do not delete these active inputs without replacing their map-serving path.
-The web never downloads all raw polygons or 100K+ river geometries into the browser.
-River requests filter the prepared data by viewport and region and bound feature counts.
-
-From `apps/web`, using Node.js 24 and the configured API origin:
-
-```powershell
-npm run prepare:data
-npm run prepare:rivers
-```
-
-`prepare:data` now prepares boundaries only. `prepare:rivers` gets its catalog
-from the live metadata endpoint; it no longer needs a saved catalog file.
-Both scripts validate source data and publish output atomically. Each artifact
-records API origin and `prepared_at`; preparation time is not the observation period.
-`rivers-preparation/` contains resumable build intermediates, not runtime data.
-It may be removed after `rivers.json` has been validated and published.
-
-For deployment, place the two files in `data/processed/web` or configure the
-server-only `BEJIR_PREPARED_DATA_DIR`. Next.js tracing includes only these active
-artifacts and excludes river build checkpoints. The directory remains ignored by Git.
-Never commit large raw datasets or `.env` files.
-
-Missing artifacts cause an explicit map-layer error. They are never replaced
-with empty or dummy geometry. The API host must be reachable from the web server.
+Batas administratif dan layer tematik dimuat dari FastAPI. Layer sungai memakai tile vektor jika tersedia dan memakai GeoJSON per viewport jika endpoint tile belum aktif. Deploy frontend dan backend tile bersama sesuai [kontrak tile sungai](../api/river-tiles.md).
 
 ## Monthly rainfall
 

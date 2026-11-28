@@ -10,7 +10,6 @@ export interface WorkspaceFilters {
   /** Administrative ID paths, with ! marking an explicit deselection. */
   regionIds: string[];
   layerIds: string[];
-  legendIds: string[];
 }
 
 export interface RegionNode {
@@ -45,7 +44,6 @@ export interface WorkspaceData {
   source: "backend";
   year: number;
   layers: LayerOption[];
-  legends: { id: string; label: string }[];
   initialFilters: WorkspaceFilters;
   overview: {
     errors?: string[];
@@ -63,6 +61,5 @@ export interface WorkspaceData {
 
 export interface WorkspaceProps {
   data: WorkspaceData;
-  /** A future container can react to changes and supply updated data props. */
-  onFiltersChange?: (filters: WorkspaceFilters) => void;
+  initialToday: string;
 }

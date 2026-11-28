@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SibajwaBrand } from "@/components/shared/sibajwa-brand";
 import { Button } from "@/components/ui/button";
 import { AnimatedNumber, LandingNavbar, LandingMotion, MotionArtwork, MotionDataBar, MotionProgress, MotionReveal } from "./landing-motion";
-import { InteractiveAtlasPreview, InteractiveFloodRanking } from "./interactive-atlas-preview";
+import { InteractiveFloodRanking } from "./flood-ranking";
 import { floodRankingSource } from "./flood-data";
 import styles from "./landing.module.css";
 
@@ -83,7 +83,7 @@ export function LandingPage() {
             <InteractiveFloodRanking />
           </MotionReveal>
 
-          <section className={styles.coverage} aria-label="Cakupan informasi">
+          <section id="fitur" className={styles.coverage} aria-label="Cakupan informasi">
             <p>Empat dimensi data geospasial yang terhubung dalam satu ruang kerja</p>
             <div>
               <Link href="/histori-banjir"><IconMap2 aria-hidden="true" />Riwayat banjir</Link>
@@ -125,22 +125,6 @@ export function LandingPage() {
             <p>SIBAJAWA menyatukan lapisan geospasial tersebut bersama tabel riwayat kejadian dan asisten pencari data agar konteks wilayah Jawa Barat dapat diperiksa dalam satu tempat.</p>
             <Link href="/analisis" className={styles.textLink}>Buka halaman Analisis Wilayah <IconArrowUpRight size={18} aria-hidden="true" /></Link>
           </MotionReveal>
-        </section>
-
-        <section id="fitur" className={`${styles.section} ${styles.features}`}>
-          <div className={styles.featuresInner}>
-            <MotionReveal className={styles.sectionHeading}>
-              <h2>Coba bagaimana setiap layer membaca bentang alam Jawa Barat</h2>
-              <p>Ganti lapisan di bawah ini untuk melihat bagaimana curah hujan, jaringan sungai, elevasi, kelas kerawanan AHP, dan jalur evakuasi saling melengkapi di SIBAJAWA.</p>
-            </MotionReveal>
-            <MotionReveal delay={0.06}>
-              <InteractiveAtlasPreview />
-            </MotionReveal>
-            <p className={styles.mapFootnote}>
-              <IconShieldCheck size={15} aria-hidden="true" />
-              Pratinjau di atas merupakan ilustrasi konsep antarmuka berbasis parameter SIBAJAWA. Peta 3D berkontur dengan bangunan 3D, simulasi edukatif DEM dan lereng, batas 627 kecamatan, serta pencarian evakuasi tersedia langsung pada halaman Map Interaktif.
-            </p>
-          </div>
         </section>
 
         <section id="cara-kerja" className={`${styles.section} ${styles.workflow}`}>

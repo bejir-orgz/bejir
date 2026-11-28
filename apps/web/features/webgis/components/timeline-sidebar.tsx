@@ -9,15 +9,11 @@ import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getCurrentTimelineDate, getTimelineMonths } from "../timeline";
+import { getCurrentTimelineDate, getTimelineMonths, subscribeToDateChange } from "../timeline";
 import type { WorkspaceFilters } from "../types";
 
 const CalendarTimeline = dynamic(() => import("@/components/ui/calendar-timeline").then((module) => module.CalendarTimeline));
 
-function subscribeToDateChange(callback: () => void) {
-  const timer = window.setInterval(callback, 60_000);
-  return () => window.clearInterval(timer);
-}
 const getServerPeriod = () => null;
 const weekdays = [
   { short: "Min", name: "Minggu" },

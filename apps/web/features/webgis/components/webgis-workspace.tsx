@@ -33,7 +33,7 @@ import { TimelineSidebar } from "./timeline-sidebar";
 import { MapQuickBar } from "./map-quick-bar";
 import { HydroSimulationPanel } from "./hydro-simulation-panel";
 import { initialPanelState, panelReducer, type LeftPanel } from "../panel-state";
-import { clampPeriodToToday, formatTimelinePeriodSummary } from "../timeline";
+import { clampPeriodToToday, formatTimelinePeriodSummary, getCurrentTimelineDate, subscribeToDateChange } from "../timeline";
 
 const BejirAssistant = dynamic(() => import("@/features/assistant/components/assistant").then((module) => module.BejirAssistant));
 const MapLibreWorkspaceMap = dynamic(
@@ -75,7 +75,9 @@ function parseInitialSimTarget(regionIds: string[]): {
   return { regencyId: parts[0], districtId, point: null };
 }
 
-export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
+export function WebgisWorkspace({ data, initialToday }: WorkspaceProps) {
+  // Hydration must reuse the date from the HTML, even if Jakarta has passed midnight.
+  const today = useSyncExternalStore(subscribeToDateChange, getCurrentTimelineDate, () => initialToday);
   const { mapRegionIds, dataRegionIds, setMapRegionIds } = useRegionSelection();
   const [localFilters, setFilters] = useState(data.initialFilters);
   const [sidebarWidth, setSidebarWidth] = useState(264);
@@ -144,7 +146,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
       for (const id of patch.regionIds) query.append("region", id);
       window.history.replaceState(null, "", query.size ? `/map?${query}` : "/map");
     }
-    onFiltersChange?.(next);
   }
 
   function toggleLeft(panel: LeftPanel, trigger: HTMLButtonElement) {
@@ -200,7 +201,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const rawTimePeriod = filters.date
     ? { from: filters.date, to: filters.dateTo || filters.date }
     : overview.period;
-  const activeTimePeriod = clampPeriodToToday(rawTimePeriod);
+  const activeTimePeriod = clampPeriodToToday(rawTimePeriod, today);
   const activeTimeLabel = formatTimelinePeriodSummary(activeTimePeriod) || `Tahun ${data.year}`;
 
   return (

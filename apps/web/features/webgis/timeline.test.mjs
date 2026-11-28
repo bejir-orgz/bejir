@@ -62,3 +62,13 @@ test("clampPeriodToToday caps future end dates at today", () => {
   assert.deepEqual(clampPeriodToToday({ from: "2026-01-01", to: "2026-12-31" }, "2026-11-26"), { from: "2026-01-01", to: "2026-11-26" });
   assert.deepEqual(clampPeriodToToday({ from: "2024-01-01", to: "2024-12-31" }, "2026-11-26"), { from: "2024-01-01", to: "2024-12-31" });
 });
+
+test("the Overview label uses the supplied Jakarta day across midnight", () => {
+  const beforeMidnight = new Date("2026-11-28T16:59:59Z");
+  const afterMidnight = new Date("2026-11-28T17:00:00Z");
+  const period = getOverviewDateRange("", "", beforeMidnight);
+  const initialToday = getCurrentTimelineDate(beforeMidnight);
+  const label = (today) => formatTimelinePeriodSummary(clampPeriodToToday(period, today));
+  assert.equal(label(initialToday), "1 Januari 2026 - 28 November 2026");
+  assert.equal(label(getCurrentTimelineDate(afterMidnight)), "1 Januari 2026 - 29 November 2026");
+});

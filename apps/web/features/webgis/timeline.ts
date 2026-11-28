@@ -26,6 +26,11 @@ export function getCurrentTimelineDate(now = new Date()) {
   return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)!.value).join("-");
 }
 
+export function subscribeToDateChange(callback: () => void) {
+  const timer = window.setInterval(callback, 60_000);
+  return () => window.clearInterval(timer);
+}
+
 /** An empty Overview date filter means the current calendar year in West Java. */
 export function getOverviewDateRange(from: string, to: string, now = new Date()) {
   if (from) return { from, to: to || from };
@@ -33,12 +38,12 @@ export function getOverviewDateRange(from: string, to: string, now = new Date())
   return { from: `${year}-01-01`, to: `${year}-12-31` };
 }
 
-const overviewPeriodFormatter = new Intl.DateTimeFormat("id-ID", { dateStyle: "long" });
+const overviewPeriodFormatter = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });
 
 /** Formats an ISO date range into the Indonesian label used in Overview summary text. */
 export function formatOverviewPeriodLabel(period: { from: string; to: string }) {
   if (!period.from || !period.to) return "";
-  const formatIso = (iso: string) => overviewPeriodFormatter.format(new Date(`${iso}T00:00:00`));
+  const formatIso = (iso: string) => overviewPeriodFormatter.format(new Date(`${iso}T00:00:00Z`));
   return `${formatIso(period.from)} s.d. ${formatIso(period.to)}`;
 }
 
@@ -51,7 +56,7 @@ export function clampPeriodToToday(period: { from: string; to: string }, today =
 /** Formats a single date or date range for the compact time indicator bar. */
 export function formatTimelinePeriodSummary(period: { from: string; to: string }) {
   if (!period.from) return "";
-  const formatIso = (iso: string) => overviewPeriodFormatter.format(new Date(`${iso}T00:00:00`));
+  const formatIso = (iso: string) => overviewPeriodFormatter.format(new Date(`${iso}T00:00:00Z`));
   if (!period.to || period.from === period.to) return formatIso(period.from);
   return `${formatIso(period.from)} - ${formatIso(period.to)}`;
 }

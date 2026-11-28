@@ -13,17 +13,9 @@ export const workspaceData: WorkspaceData = {
     { id: "susceptibility", label: "Kerawanan Banjir", count: 1 },
     { id: "land-cover", label: "Tutupan Lahan", count: 1 },
   ],
-  legends: [
-    { id: "rainfall", label: "Curah Hujan" },
-    { id: "evacuation", label: "Titik Evakuasi" },
-    { id: "rivers", label: "Jaringan Sungai" },
-    { id: "dem", label: "DEM" },
-    { id: "susceptibility", label: "Flood Risk" },
-    { id: "land-cover", label: "Tutupan Lahan" },
-  ],
   initialFilters: {
     view: "map", period: "today", date: "", regionIds: [],
-    layerIds: [], legendIds: [],
+    layerIds: [],
   },
   overview: emptyOverview(),
 };

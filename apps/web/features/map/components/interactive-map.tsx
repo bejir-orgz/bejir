@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Map as LeafletMap, TileLayer } from "leaflet";
-import { IconCurrentLocation, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconCurrentLocation, IconInfoCircle, IconMinus, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { westJavaBasemap } from "../basemap";
 import { westJavaBoundary, westJavaBoundaryColor, westJavaBoundaryWidth } from "../west-java-boundary";
@@ -25,6 +25,7 @@ export function InteractiveMap({
   const [zoom, setZoom] = useState(7);
   const [minZoom, setMinZoom] = useState(westJavaBasemap.minZoom);
   const [readyMap, setReadyMap] = useState<LeafletMap | null>(null);
+  const [metadataOpen, setMetadataOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +110,26 @@ export function InteractiveMap({
       />
       {readyMap ? children?.(readyMap) : null}
 
-      <div className="gis-map-status pointer-events-none absolute bottom-4 left-4 right-4 z-1 flex items-end pr-32">
+      <div className="gis-map-status pointer-events-none absolute bottom-4 left-4 right-4 z-1 flex items-end gap-2 pr-32">
+      <div className="pointer-events-auto flex min-h-9 shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 text-[11px] text-neutral-800">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 rounded-lg text-neutral-700"
+          aria-expanded={metadataOpen}
+          aria-label="Metadata peta OpenStreetMap"
+          title="Metadata peta"
+          onClick={() => setMetadataOpen((prev) => !prev)}
+        >
+          <IconInfoCircle className="size-4" aria-hidden="true" />
+        </Button>
+        {metadataOpen && (
+          <a href="https://www.openstreetmap.org/copyright" className="px-2 whitespace-nowrap hover:underline">
+            © OpenStreetMap
+          </a>
+        )}
+      </div>
       {dataStatus || status !== "ready" ? (
         <div
           className="pointer-events-auto flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-800"
@@ -188,7 +208,6 @@ export function InteractiveMap({
             Coba lagi Terrain / Satelit
           </Button>
         ) : null}
-        <a href="https://www.openstreetmap.org/copyright" className="pointer-events-auto flex min-h-9 shrink-0 items-center rounded-xl border border-neutral-200 bg-white px-2 text-[11px] text-neutral-800" aria-label="Metadata peta OpenStreetMap">© OpenStreetMap</a>
       </div>
     </section>
   );

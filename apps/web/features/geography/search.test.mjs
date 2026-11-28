@@ -1,13 +1,11 @@
 import "../../lib/api/test-setup.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolve } from "node:path";
 const { findRegionMatches, getRegionSearchTree } = await import("./search.ts");
 const { filterRegionTree, toggleRegionSelection, isRegionSelected } = await import("../webgis/region-tree.ts");
 
 test("search finds unopened districts and villages with parent context using paged metadata only", async () => {
-  const original = globalThis.fetch, directory = process.env.BEJIR_PREPARED_DATA_DIR;
-  process.env.BEJIR_PREPARED_DATA_DIR = resolve(import.meta.dirname, "missing-prepared");
+  const original = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (input) => {
     const url = new URL(input); calls.push(url);
@@ -37,13 +35,11 @@ test("search finds unopened districts and villages with parent context using pag
     assert.deepEqual(calls.slice(1).map((url) => url.searchParams.get("offset")), ["0", "1000"]);
   } finally {
     globalThis.fetch = original;
-    if (directory === undefined) delete process.env.BEJIR_PREPARED_DATA_DIR; else process.env.BEJIR_PREPARED_DATA_DIR = directory;
   }
 });
 
 test("failed or invalid village metadata never becomes an empty successful search", async () => {
-  const original = globalThis.fetch, directory = process.env.BEJIR_PREPARED_DATA_DIR;
-  process.env.BEJIR_PREPARED_DATA_DIR = resolve(import.meta.dirname, "missing-prepared");
+  const original = globalThis.fetch;
   try {
     for (const response of [new Response(null, { status: 503 }), Response.json({}), Response.json([{ id: -1, name: "Salah", district_id: 545 }])]) {
       globalThis.fetch = async (input) => input.includes("/catalog")
@@ -52,6 +48,5 @@ test("failed or invalid village metadata never becomes an empty successful searc
     }
   } finally {
     globalThis.fetch = original;
-    if (directory === undefined) delete process.env.BEJIR_PREPARED_DATA_DIR; else process.env.BEJIR_PREPARED_DATA_DIR = directory;
   }
 });

@@ -42,7 +42,7 @@ export function CategoryFilter<TValue extends string>({
     <section
       role="group"
       aria-labelledby={`${id}-title`}
-      className={cn("flex w-[497px] max-w-full flex-col gap-2.5 rounded-2xl border border-neutral-300 bg-white p-4 text-black", className)}
+      className={cn("flex w-max max-w-full flex-col gap-2.5 rounded-2xl border border-neutral-300 bg-white p-4 text-black", className)}
     >
       <h3 id={`${id}-title`} className="border-b border-neutral-300 pb-4 text-lg leading-7 font-semibold">
         {titles[variant]}

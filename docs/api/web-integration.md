@@ -22,7 +22,7 @@ Only paths and methods from the snapshot are forwarded. Requests preserve query 
 
 ## Existing UI entry points
 
-- The Daerah panel loads administrative children on expansion from one shared lightweight catalog. Village metadata requests use include_geometry=false. Regency and district outlines use prepared boundaries. Outlines provide administrative context and have no filled selection area.
+- The Daerah panel loads administrative children on expansion from one shared lightweight catalog. Village metadata requests use include_geometry=false. Regency and district outlines use the live administrative geometry endpoints. Outlines provide administrative context and have no filled selection area.
 - Sidebar searches use `/api/geography?search=...` across regency, district and village names, retaining their parent hierarchy even before expansion. The server caches the full name/ID tree for one hour, using paged village metadata without geometry; only matching branches are sent to the browser. Input is debounced by 250 ms and obsolete requests are cancelled. The first uncached search waits for metadata; failures display a search error rather than an empty result.
 - Titik Evakuasi loads the complete paginated site dataset, validates coordinates and IDs, and renders a Leaflet canvas layer. Its tooltips use plain text. Site `district_id` may be null according to the current contract.
 - Clicking the map while Titik Evakuasi is enabled submits `RouteRequest` with that origin and `limit=1`. The returned driving route is drawn and fitted into the map. A new click cancels the earlier request. Turning the layer off removes the route. The backend stores route requests.
@@ -42,9 +42,9 @@ The contract has no dated annual rainfall series, building dataset, flood extent
 
 ## Display geometry and caching
 
-Administrative geometry is validated and simplified outside web requests with `npm run prepare:data`. Source EPSG:4326 is projected to EPSG:3857 for topology-preserving display generalization at 100 projected metres, then returned to EPSG:4326. Rounding is retained only when valid. The resulting boundaries are shared by region controls, map outlines, thematic layers, analysis and rainfall. Live parameter values are joined by district ID. Simplified polygons never determine area measurements or statistics. Runtime code does not import JSTS.
+FastAPI provides simplified district boundaries for thematic display. The web joins spatial parameters by district ID. Detailed region outlines are fetched separately from the administrative endpoints.
 
-All pages share one cached all-district hazard endpoint. There are no 27 per-regency hazard requests. Flood statistics use one shared data-access function. Facility, spatial and historical failures are independent. Overview only starts loading while open. See [preparation and deployment](../deployment/web-read-models.md) for generated artifacts, freshness, compatibility and backend activation.
+All pages share one cached all-district hazard endpoint. There are no 27 per-regency hazard requests. Flood statistics use one shared data-access function. Facility, spatial and historical failures are independent. Overview only starts loading while open. See [preparation and deployment](../deployment/web-read-models.md) for data flow and backend deployment.
 
 The overview and analysis impact totals represent accumulated event records and can include the same person in multiple events. Spatial population exposure and inundation scenarios describe calculated outputs. Annual historical totals may contain incomplete current-year coverage.
 
@@ -97,11 +97,7 @@ the source `core.rivers` column is `MULTILINESTRINGZ`, but
 LineString. A page with `simplify_m > 0` therefore mixes `LineString` and
 `MultiLineString`; requests without generalization (no `bbox`, or
 `simplify_m=0`) always return `MultiLineString`. GeoJSON positions also carry Z.
-Consumers must accept both geometry types and must not drop one silently. The web
-registers this operation in its gateway. Run `npm run prepare:rivers` after
-preparing the administrative catalog, and ship `rivers.json` with the other
-prepared artifacts. See [river preparation](../deployment/river-layer.md).
-The existing river checkbox loads a bounded canvas overlay for the current
+Consumers must accept both geometry types. The map uses [vector tiles](river-tiles.md) when available and a bounded GeoJSON fallback for the current
 viewport. Overview and Analysis use full regional segment counts, independently
 of map rendering limits. These counts do not measure river length, flood impact,
 or unique named watercourses.
