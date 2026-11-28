@@ -17,8 +17,6 @@ export type HoverCardPayload =
       districtName: string;
       metricLabel: string;
       metricValue: string;
-      /** Keterbatasan data yang membuat angka di atas tidak mewakili seluruh kecamatan. */
-      metricNote?: string;
       swatchColor?: string;
     };
 
@@ -88,12 +86,6 @@ export function buildMapHoverCardElement(payload: HoverCardPayload): HTMLDivElem
   root.appendChild(topRow);
   root.appendChild(title);
   if (sub.textContent) root.appendChild(sub);
-  if (payload.kind === "district" && payload.metricNote) {
-    const note = document.createElement("div");
-    note.className = "sibajawa-hover-note";
-    note.textContent = payload.metricNote;
-    root.appendChild(note);
-  }
 
   return root;
 }

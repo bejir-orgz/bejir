@@ -227,17 +227,6 @@ html { scroll-behavior: smooth; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Keterbatasan cakupan data: harus terbaca, tanpa menenggelamkan angka di atasnya. */
-.sibajawa-hover-note {
-  margin-top: 2px;
-  padding-top: 5px;
-  border-top: 1px solid #e5e5e5;
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: #92400e;
-  overflow-wrap: anywhere;
-}
-
 @keyframes gisRainFall {
   from { background-position: 0 0, 22px -18px; }
   to { background-position: -32px 128px, -10px 110px; }

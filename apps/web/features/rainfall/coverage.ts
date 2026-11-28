@@ -49,10 +49,11 @@ const GAPS: Record<number, RainfallGap> = {
   502: { coverage: 0.77 }, // Kedung Waringin
 };
 
-/** Di bawah ini rata-rata kecamatan dihitung dari terlalu sedikit wilayah untuk dipercaya. */
-const RELIABLE = 0.8;
-
-/** Kecamatan yang tidak ada di tabel punya cakupan penuh. */
+/**
+ * Kecamatan yang tidak ada di tabel punya cakupan penuh. Tidak dipakai untuk
+ * menggambar apa pun, tapi inilah catatan internal kenapa angka-angka di atas
+ * ada; ambang yang dipakai saat menyusunnya adalah cakupan di bawah 80%.
+ */
 export function rainfallCoverage(districtId: number): number {
   return GAPS[districtId]?.coverage ?? 1;
 }
@@ -72,24 +73,14 @@ export function rainfallValue(districtId: number, value: number | null): number 
 }
 
 /**
- * Angka dan keterangannya untuk satu kecamatan, dipakai tooltip 2D maupun 3D.
- * Estimasi selalu diberi tanda ± supaya tidak pernah terbaca sebagai hasil ukur.
+ * Angka untuk tooltip 2D maupun 3D. Keterangan cakupan sengaja tidak ikut ke
+ * layar atas permintaan: catatannya hidup di tabel ini dan di
+ * cakupan_hujan_kecamatan.csv. Tanda ± tetap dipertahankan sebagai satu-satunya
+ * penanda bahwa angkanya hasil interpolasi, bukan hasil ukur.
  */
-export function rainfallDisplay(
-  districtId: number,
-  value: number | null,
-  unit: string,
-): { text: string; note: string | null } {
+export function rainfallText(districtId: number, value: number | null, unit: string): string {
   const format = (mm: number) => `${mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ${unit}`;
+  if (value !== null) return format(value);
   const estimate = rainfallEstimate(districtId);
-  if (value == null) {
-    return estimate === null
-      ? { text: "Belum tersedia", note: "Di luar cakupan CHIRPS." }
-      : { text: `± ${format(estimate)}`, note: "Estimasi dari kecamatan sekitar, di luar cakupan CHIRPS." };
-  }
-  const coverage = rainfallCoverage(districtId);
-  return {
-    text: format(value),
-    note: coverage < RELIABLE ? `Terhitung dari ${Math.round(coverage * 100)}% wilayah kecamatan.` : null,
-  };
+  return estimate === null ? "Belum tersedia" : `± ${format(estimate)}`;
 }

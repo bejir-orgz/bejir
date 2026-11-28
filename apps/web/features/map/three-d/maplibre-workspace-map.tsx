@@ -71,7 +71,7 @@ import {
   type SimulationStats,
   type TerrainPack,
 } from "@/features/simulation/terrain-pack";
-import { rainfallDisplay, rainfallValue } from "@/features/rainfall/coverage";
+import { rainfallText, rainfallValue } from "@/features/rainfall/coverage";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const thematicLabels: Record<string, string> = {
@@ -152,7 +152,7 @@ function thematicValueText(id: string, row: ThematicProperties): string {
       ? "-"
       : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mdpl`;
   }
-  return rainfallDisplay(row.district_id, row.mean_hujan_mm, "mm/thn").text;
+  return rainfallText(row.district_id, row.mean_hujan_mm, "mm/thn");
 }
 
 function isGeoJsonSource(source: unknown): source is GeoJSONSource {
@@ -1003,9 +1003,6 @@ export function MapLibreWorkspaceMap({
           districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
           metricLabel: thematicLabels[topLayerId],
           metricValue: thematicValueText(topLayerId, f.properties),
-          // Estimasi dan cakupan sebagian harus terbaca; angkanya tampak sah tanpa ini.
-          metricNote: (topLayerId === "rainfall"
-            && rainfallDisplay(f.properties.district_id, f.properties.mean_hujan_mm, "mm/thn").note) || "",
         },
       }));
 
@@ -1967,7 +1964,6 @@ export function MapLibreWorkspaceMap({
           districtName: props.districtName,
           metricLabel: typeof props.metricLabel === "string" ? props.metricLabel : "Parameter",
           metricValue: typeof props.metricValue === "string" ? props.metricValue : "-",
-          metricNote: typeof props.metricNote === "string" && props.metricNote ? props.metricNote : undefined,
           swatchColor: typeof props.fillColor === "string" ? props.fillColor : undefined,
         });
       }

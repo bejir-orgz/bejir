@@ -5,7 +5,7 @@ import type { Map as LeafletMap } from "leaflet";
 import { isRegionSelected } from "../webgis/region-tree";
 import { landCoverColor } from "./land-cover-colors";
 import { classColors, classLabels } from "./aggregation";
-import { rainfallDisplay, rainfallValue } from "../rainfall/coverage";
+import { rainfallText, rainfallValue } from "../rainfall/coverage";
 import type { ThematicCollection, ThematicProperties } from "./thematic-geometry";
 
 const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", dem: "Rata-rata elevasi", susceptibility: "Kelas kerawanan", "land-cover": "Tutupan lahan dominan" };
@@ -66,14 +66,13 @@ export function ThematicLayers({ map, layerIds, regionIds, onStatus }: {
           style: (feature) => ({ renderer, color: "#525252", weight: 0.6, fillColor: color(id, feature!.properties as ThematicProperties, range), fillOpacity: 0.78 }),
           onEachFeature(feature, layer) {
             const row = feature.properties as ThematicProperties;
-            // Hujan punya rongga cakupan CHIRPS, jadi angkanya lewat satu tempat yang tahu soal itu.
-            const rain = id === "rainfall" ? rainfallDisplay(row.district_id, row.mean_hujan_mm, "mm") : null;
             const value = id === "susceptibility" ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
               : id === "land-cover" ? row.landcover_dominan || "—"
                 : id === "dem" ? row.mean_elevasi_m == null ? "—" : row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " m"
-                  : rain!.text;
+                  // Hujan punya rongga cakupan CHIRPS, jadi angkanya lewat satu tempat yang tahu soal itu.
+                  : rainfallText(row.district_id, row.mean_hujan_mm, "mm");
             const text = document.createElement("span");
-            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}.${rain?.note ? " " + rain.note : ""} Periode spasial belum tersedia.`;
+            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}. Periode spasial belum tersedia.`;
             layer.bindTooltip(text, { sticky: true });
             if (layer instanceof L.Path) {
               layer.on("mouseover", () => {
