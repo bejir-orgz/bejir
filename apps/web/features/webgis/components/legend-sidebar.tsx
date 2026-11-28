@@ -1,8 +1,18 @@
+import { IconBuildingMosque, IconFirstAidKit, IconSchool, IconShieldCheck } from "@tabler/icons-react";
+import { EVACUATION_CATEGORY_LIST } from "@/features/evacuation/category-icons";
+import type { EvacuationCategoryId } from "@/features/evacuation/nearby-fallback";
 import { classColors, classLabels } from "@/features/geography/aggregation";
 import { landCoverColors } from "@/features/geography/land-cover-colors";
 import type { WorkspaceData } from "../types";
 
 const relativeLabels = ["Minimum", "25% rentang", "50% rentang", "75% rentang", "Maksimum"];
+
+const categoryIcons: Record<EvacuationCategoryId, typeof IconFirstAidKit> = {
+  kesehatan: IconFirstAidKit,
+  pendidikan: IconSchool,
+  ibadah: IconBuildingMosque,
+  umum: IconShieldCheck,
+};
 
 export function LegendSidebar({ layers, hidden }: { layers: WorkspaceData["layers"]; hidden: boolean }) {
   const legends = layers.filter((layer) => ["rainfall", "evacuation", "rivers", "dem", "susceptibility", "land-cover"].includes(layer.id));
@@ -15,14 +25,35 @@ export function LegendSidebar({ layers, hidden }: { layers: WorkspaceData["layer
             {legends.map((layer) => (
               <section key={layer.id} className="flex min-w-0 flex-col gap-2" aria-label={layer.label}>
                 <h3 className="text-left text-[14px] leading-5 font-medium text-[var(--gis-blue)]">{layer.label}</h3>
-                {layer.id === "rivers" || layer.id === "evacuation" ?
+                {layer.id === "rivers" ? (
                   <div className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3">
-                    {layer.id === "rivers" ? <><span aria-hidden="true" className="h-0.5 w-full bg-[#0284c7]" /><span>Segmen sungai</span></>
-                      : <><span aria-hidden="true" className="size-2.5 justify-self-center rounded-full border-2 border-[#15803d] bg-white" /><span>Titik evakuasi (Kesehatan, Pendidikan, Ibadah, Umum)</span></>}
+                    <span aria-hidden="true" className="h-0.5 w-full bg-[#0284c7]" />
+                    <span>Segmen sungai</span>
                   </div>
-                  : layer.id === "land-cover" ? <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                ) : layer.id === "evacuation" ? (
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    {EVACUATION_CATEGORY_LIST.map((cat) => {
+                      const Icon = categoryIcons[cat.id];
+                      return (
+                        <li key={cat.id} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className="inline-grid size-6 justify-self-center place-items-center rounded-full border-2 border-white text-white shadow-xs"
+                            style={{ backgroundColor: cat.color }}
+                          >
+                            <Icon className="size-3.5" stroke={2.2} />
+                          </span>
+                          <span>{cat.label}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : layer.id === "land-cover" ? (
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {Object.entries(landCoverColors).map(([label, color]) => <li key={label} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3"><span aria-hidden="true" className="h-2 w-full rounded-sm" style={{ backgroundColor: color }} /><span>{label}</span></li>)}
-                  </ul> : <>
+                  </ul>
+                ) : (
+                  <>
                     {layer.id !== "susceptibility" && <p className="text-[12px] leading-4 text-neutral-500">Sampel skala relatif wilayah yang ditampilkan.</p>}
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
                       {relativeLabels.map((label, index) => {
@@ -33,7 +64,8 @@ export function LegendSidebar({ layers, hidden }: { layers: WorkspaceData["layer
                         return <li key={label} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3"><span aria-hidden="true" className="h-2 w-full rounded-sm" style={{ backgroundColor: color }} /><span>{layer.id === "susceptibility" ? classLabels[index] : label}</span></li>;
                       })}
                     </ul>
-                  </>}
+                  </>
+                )}
               </section>
             ))}
           </div>

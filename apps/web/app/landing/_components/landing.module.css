@@ -11,25 +11,96 @@
 .landing button, .landing a { -webkit-tap-highlight-color: transparent; }
 .landing button:focus-visible, .landing a:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
 
-.hero { position: relative; height: clamp(780px, 100svh, 960px); isolation: isolate; overflow: hidden; background: #e6f1ff; }
-.heroContent { position: relative; z-index: 2; max-width: 900px; margin-inline: auto; padding: 124px 24px 0; text-align: center; animation: enter 680ms var(--ease-out-strong) both; }
-.hero h1 { margin: 0 0 20px; color: #172554; font-size: clamp(48px, 5.8vw, 80px); font-weight: 500; line-height: 1.04; letter-spacing: -.055em; }
-.hero h1 span { color: #2563eb; }
+.heroScrollTrack { position: relative; height: clamp(1280px, 165svh, 1650px); }
+.heroSticky { position: sticky; top: 0; height: clamp(680px, 100svh, 960px); isolation: isolate; overflow: hidden; background: #e6f1ff; }
+.heroContent { position: relative; z-index: 2; max-width: 900px; margin-inline: auto; padding: clamp(96px, 13svh, 124px) 24px 0; text-align: center; animation: enter 680ms var(--ease-out-strong) both; }
+.heroSticky h1 { margin: 0 0 20px; color: #172554; font-size: clamp(48px, 5.8vw, 80px); font-weight: 500; line-height: 1.04; letter-spacing: -.055em; }
+.heroSticky h1 span { color: #2563eb; }
 .heroDescription { max-width: 540px; margin-inline: auto; font-size: 16px; line-height: 1.7; color: #2d4a6a; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; margin-top: 26px; }
 .actions > a:first-child { border-radius: 100px; padding-inline: 24px; box-shadow: 0 5px 15px #2563eb22; }
 .secondaryLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 8px; color: #1e3a5f; font-size: 14px; font-weight: 500; transition: color 150ms ease; }
 .secondaryLink:hover { color: #2563eb; }
 
-.heroAmbientToggle {
+.heroControlsCluster {
   position: absolute;
   z-index: 4;
+  left: 20px;
   right: 20px;
-  bottom: 118px;
+  bottom: clamp(86px, 12svh, 116px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  --ambient-state: paused;
+}
+.heroControlsCluster[data-ambient=running] { --ambient-state: running; }
+
+.heroControlsRight {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.heroScrollCue {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffffeb;
+  color: #1e3a5f;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.heroScrollCue[data-dismissed=true] { pointer-events: none; }
+.heroScrollCueIcon { color: #2563eb; animation: heroScrollCueBob 2.4s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+
+.heroPhaseNav {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffffeb;
+}
+
+.heroPhaseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out-strong), color 180ms var(--ease-out-strong), transform 150ms var(--ease-out-strong);
+}
+.heroPhaseBtn:active { transform: scale(0.97); }
+.heroPhaseBtn[data-active=true] { background: #2563eb; color: #ffffff; }
+
+.heroAmbientToggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
   padding: 6px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 999px;
@@ -44,34 +115,152 @@
 
 .heroArt { position: absolute; z-index: 0; inset: -24px 0 -100px; container-type: size; pointer-events: none; --ambient-state: paused; }
 .heroArt[data-ambient=running] { --ambient-state: running; }
-.heroImage { object-fit: cover; object-position: var(--hero-crop, 50%) bottom; filter: saturate(1.2) contrast(1.05); }
-.heroScene {
-  position: absolute;
-  left: var(--hero-crop, 50%);
-  bottom: 0;
-  translate: calc(-1 * var(--hero-crop, 50%)) 0;
-  width: max(100%, calc(100cqh * 1672 / 941));
-  max-width: none;
-  height: 100%;
-  overflow: hidden;
-}
-@media (max-width: 760px) { .heroArt { --hero-crop: 72%; } }
-.heroSky { position: absolute; inset: 24px 0 100px; overflow: hidden; }
-.heroCloud { position: absolute; top: 9%; left: 100%; width: clamp(115px, 20vw, 320px); animation: heroCloudDrift 15s linear -6s infinite; animation-play-state: var(--ambient-state); }
-.heroCloud:nth-child(2) { top: 29%; width: clamp(100px, 16vw, 250px); animation-duration: 18s; animation-delay: -12s; }
-.heroCloud:nth-child(3) { top: 42%; width: clamp(130px, 23vw, 360px); animation-duration: 16s; animation-delay: -3s; }
-.riverCurrent { animation: riverCurrent 2.3s linear -.5s infinite; animation-play-state: var(--ambient-state); }
-.riverCurrent:nth-child(2) { animation-duration: 2.8s; animation-delay: -1.1s; }
-.riverCurrent:nth-child(3) { animation-duration: 3.1s; animation-delay: -1.8s; }
+.heroVectorScene { display: block; width: 100%; height: 100%; }
+.heroContours3d { position: absolute; inset: auto 0 112px; width: 100%; height: 420px; pointer-events: none; }
 
-@keyframes heroCloudDrift {
-  from { transform: translateX(0); opacity: .91; }
-  to { transform: translateX(calc(-100vw - 100%)); opacity: .91; }
+.heroSunPulse { transform-box: fill-box; transform-origin: 76% 20%; animation: heroSunPulse 9s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroSunBeamA { animation: heroSunBeamDrift 11s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroSunBeamB { animation: heroSunBeamDrift 14s ease-in-out -4.5s infinite; animation-play-state: var(--ambient-state); }
+.heroCloudBankDrift { animation: heroCloudBankBreathe 18s ease-in-out infinite alternate; animation-play-state: var(--ambient-state); }
+.heroSvgCloudA { animation: heroSvgCloudSlow 34s linear -12s infinite; animation-play-state: var(--ambient-state); }
+.heroSvgCloudB { animation: heroSvgCloudMid 26s linear -19s infinite; animation-play-state: var(--ambient-state); }
+.heroSvgCloudC { animation: heroSvgCloudSlow 42s linear -31s infinite; animation-play-state: var(--ambient-state); }
+.heroValleyMist { animation: heroMistFloat 10s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroValleyMistB { animation: heroMistFloatReverse 13s ease-in-out -4s infinite; animation-play-state: var(--ambient-state); }
+.heroBirdGlideA { animation: heroBirdGlideRight 20s linear -6s infinite; animation-play-state: var(--ambient-state); }
+.heroBirdGlideB { animation: heroBirdGlideRight 23s linear -9s infinite; animation-play-state: var(--ambient-state); }
+.heroBirdGlideC { animation: heroBirdGlideLeft 26s linear -11s infinite; animation-play-state: var(--ambient-state); }
+.heroBirdFlapA { transform-box: fill-box; transform-origin: center; animation: heroWingBeat 1.25s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroBirdFlapB { transform-box: fill-box; transform-origin: center; animation: heroWingBeat 1.45s ease-in-out -0.5s infinite; animation-play-state: var(--ambient-state); }
+.heroBirdFlapC { transform-box: fill-box; transform-origin: center; animation: heroWingBeat 1.6s ease-in-out -0.25s infinite; animation-play-state: var(--ambient-state); }
+.heroVillageWispA { animation: heroWispRise 6.2s ease-out infinite; animation-play-state: var(--ambient-state); }
+.heroVillageWispB { animation: heroWispRise 7.4s ease-out -2.8s infinite; animation-play-state: var(--ambient-state); }
+.heroBambooSway { transform-origin: 42px 580px; animation: heroSwayBamboo 6.4s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroBushLeftSway { transform-origin: 40px 900px; animation: heroSwayBush 5.4s ease-in-out -0.9s infinite; animation-play-state: var(--ambient-state); }
+.heroBananaSway { transform-origin: 1605px 460px; animation: heroSwayBanana 6.0s ease-in-out -2.1s infinite; animation-play-state: var(--ambient-state); }
+.heroPalmRightSway { transform-origin: 1384px 596px; animation: heroSwayPalm 5.2s ease-in-out -1.8s infinite; animation-play-state: var(--ambient-state); }
+.heroPalmLeftSway { transform-origin: 86px 516px; animation: heroSwayPalm 5.6s ease-in-out -0.5s infinite; animation-play-state: var(--ambient-state); }
+.heroRiverCurrentA { animation: heroRiverFlow 3.4s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroRiverCurrentB { animation: heroRiverFlow 4.2s ease-in-out -1.6s infinite; animation-play-state: var(--ambient-state); }
+.heroRiverCurrentC { animation: heroRiverShimmer 3.8s ease-in-out -0.9s infinite; animation-play-state: var(--ambient-state); }
+.heroWaterGlintA { transform-box: fill-box; transform-origin: center; animation: heroWaterGlint 2.8s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroWaterGlintB { transform-box: fill-box; transform-origin: center; animation: heroWaterGlint 3.5s ease-in-out -1.2s infinite; animation-play-state: var(--ambient-state); }
+.heroWaterGlintC { transform-box: fill-box; transform-origin: center; animation: heroWaterGlint 4.1s ease-in-out -2.4s infinite; animation-play-state: var(--ambient-state); }
+.heroBoulderRippleA { transform-box: fill-box; transform-origin: center; animation: heroBoulderRipple 3.4s ease-out infinite; animation-play-state: var(--ambient-state); }
+.heroBoulderRippleB { transform-box: fill-box; transform-origin: center; animation: heroBoulderRipple 3.8s ease-out -1.4s infinite; animation-play-state: var(--ambient-state); }
+.heroBoulderRippleC { transform-box: fill-box; transform-origin: center; animation: heroBoulderRipple 3.6s ease-out -2.5s infinite; animation-play-state: var(--ambient-state); }
+.heroRiverFoam { transform-box: fill-box; transform-origin: center; animation: heroFoamPulse 2.5s ease-in-out infinite; animation-play-state: var(--ambient-state); }
+.heroRainDropA { animation: heroRainFall 0.88s linear infinite; animation-play-state: var(--ambient-state); }
+.heroRainDropB { animation: heroRainFall 0.76s linear -0.32s infinite; animation-play-state: var(--ambient-state); }
+.heroRainDropC { animation: heroRainFall 1.02s linear -0.58s infinite; animation-play-state: var(--ambient-state); }
+
+@keyframes heroScrollCueBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(3px); }
 }
-@keyframes riverCurrent {
-  0% { transform: translate(-12px, -6px); opacity: 0; }
-  20%, 65% { opacity: .83; }
-  100% { transform: translate(100px, 4px); opacity: 0; }
+@keyframes heroSunPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes heroSunBeamDrift {
+  0%, 100% { transform: translateX(-12px); opacity: 0.35; }
+  50% { transform: translateX(18px); opacity: 0.85; }
+}
+@keyframes heroCloudBankBreathe {
+  0% { transform: translateX(-10px); }
+  100% { transform: translateX(14px); }
+}
+@keyframes heroSvgCloudSlow {
+  0% { transform: translateX(-220px); }
+  100% { transform: translateX(1820px); }
+}
+@keyframes heroSvgCloudMid {
+  0% { transform: translateX(-260px); }
+  100% { transform: translateX(1860px); }
+}
+@keyframes heroMistFloat {
+  0%, 100% { transform: translateX(-18px); opacity: 0.42; }
+  50% { transform: translateX(28px); opacity: 0.74; }
+}
+@keyframes heroMistFloatReverse {
+  0%, 100% { transform: translateX(24px); opacity: 0.32; }
+  50% { transform: translateX(-22px); opacity: 0.62; }
+}
+@keyframes heroBirdGlideRight {
+  0% { transform: translate(-180px, 16px); opacity: 0; }
+  12% { opacity: 0.78; }
+  50% { transform: translate(65px, -14px); opacity: 0.85; }
+  88% { opacity: 0.72; }
+  100% { transform: translate(310px, -4px); opacity: 0; }
+}
+@keyframes heroBirdGlideLeft {
+  0% { transform: translate(160px, 12px); opacity: 0; }
+  14% { opacity: 0.68; }
+  52% { transform: translate(-20px, -12px); opacity: 0.75; }
+  88% { opacity: 0.62; }
+  100% { transform: translate(-200px, 6px); opacity: 0; }
+}
+@keyframes heroWingBeat {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.32); }
+}
+@keyframes heroWispRise {
+  0% { transform: translate(0px, 8px) scale(0.82); opacity: 0; }
+  22% { opacity: 0.42; }
+  75% { opacity: 0.24; }
+  100% { transform: translate(16px, -34px) scale(1.25); opacity: 0; }
+}
+@keyframes heroSwayBamboo {
+  0%, 100% { transform: rotate(-0.6deg); }
+  28% { transform: rotate(2.8deg); }
+  54% { transform: rotate(0.9deg); }
+  76% { transform: rotate(3.4deg); }
+}
+@keyframes heroSwayBush {
+  0%, 100% { transform: rotate(-0.8deg); }
+  30% { transform: rotate(3.1deg); }
+  56% { transform: rotate(1.0deg); }
+  78% { transform: rotate(3.6deg); }
+}
+@keyframes heroSwayBanana {
+  0%, 100% { transform: rotate(0.7deg); }
+  26% { transform: rotate(-3.0deg); }
+  55% { transform: rotate(-0.9deg); }
+  78% { transform: rotate(-3.5deg); }
+}
+@keyframes heroSwayPalm {
+  0%, 100% { transform: rotate(-0.9deg); }
+  28% { transform: rotate(2.9deg); }
+  54% { transform: rotate(0.6deg); }
+  76% { transform: rotate(3.4deg); }
+}
+@keyframes heroRiverFlow {
+  0% { transform: translateX(-54px); opacity: 0.22; }
+  45% { opacity: 0.92; }
+  100% { transform: translateX(76px); opacity: 0.18; }
+}
+@keyframes heroRiverShimmer {
+  0%, 100% { transform: translateX(0px) scaleX(1); opacity: 0.58; }
+  50% { transform: translateX(26px) scaleX(1.06); opacity: 0.94; }
+}
+@keyframes heroWaterGlint {
+  0%, 100% { transform: scale(0.5); opacity: 0.12; }
+  45% { transform: scale(1.18); opacity: 0.95; }
+  70% { transform: scale(0.8); opacity: 0.35; }
+}
+@keyframes heroBoulderRipple {
+  0% { transform: scale(0.86); opacity: 0.68; }
+  100% { transform: scale(1.26); opacity: 0; }
+}
+@keyframes heroFoamPulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.72; }
+  50% { transform: scaleX(1.07); opacity: 0.98; }
+}
+@keyframes heroRainFall {
+  0% { transform: translate(0, -45px); opacity: 0; }
+  15% { opacity: 0.55; }
+  85% { opacity: 0.55; }
+  100% { transform: translate(-48px, 165px); opacity: 0; }
 }
 
 .heroFact { display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 10px 18px; border: 1px solid #ffffffcc; border-radius: 16px; background: #ffffffde; text-align: left; transition: transform 160ms var(--ease-out-strong), background-color 160ms ease; }
@@ -82,24 +271,46 @@
 .heroFact small { display: flex; align-items: center; gap: 5px; margin-top: 5px; color: #475569; font-size: 11px; }
 
 .heroShore { position: absolute; z-index: 3; bottom: -1px; left: 0; width: 100%; height: 110px; pointer-events: none; }
-.riverContinuation { position: relative; padding: 0 24px; background: linear-gradient(180deg, #eaf4ff, #f5f9ff 65%, #fff); }
+.riverContinuation { position: relative; padding: 0 24px clamp(44px, 5vw, 72px); background: linear-gradient(180deg, #eaf4ff, #f5f9ff 65%, #fff); }
 
 .regionSummary {
   position: relative;
   z-index: 4;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr);
   gap: clamp(28px, 5vw, 56px);
+  align-items: center;
   max-width: 1112px;
   margin: -3px auto 0;
-  padding: clamp(24px, 4vw, 44px);
+  padding: clamp(24px, 4vw, 40px);
   border: 1px solid #cfe1f7;
   border-radius: 22px;
   background: #ffffff;
 }
 .regionSummary h2 { font-size: clamp(24px, 2.8vw, 34px); line-height: 1.15; letter-spacing: -.03em; }
-.regionSummaryHeading p { margin-top: 12px; color: #475569; font-size: 14px; line-height: 1.65; }
-.regionSummaryHeading a { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; color: #1d4ed8; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.regionSummaryHeading > p { margin-top: 12px; color: #475569; font-size: 14px; line-height: 1.65; }
+
+.summaryMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #e2ecf7;
+}
+.summaryMetricItem { display: flex; flex-direction: column-reverse; gap: 4px; }
+.summaryMetricItem dd {
+  margin: 0;
+  color: #172554;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+.summaryMetricItem dt { color: #475569; font-size: 12px; line-height: 1.35; }
+.summarySource { margin-top: 18px; color: #64748b; font-size: 12px; line-height: 1.6; }
+.summarySource a { display: inline-flex; align-items: center; gap: 3px; color: #1d4ed8; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
 .regionList { list-style: none; margin: 0; padding: 0; }
 .regionList li { border-bottom: 1px solid #e2ecf7; }
@@ -126,109 +337,552 @@
 .regionBar > div { height: 100%; border-radius: inherit; }
 .regionBar span { display: block; height: 100%; border-radius: inherit; background: #2563eb; }
 
-.coverage { max-width: 1112px; margin: auto; padding: 32px 0; text-align: center; border-bottom: 1px solid #dce8f5; }
-.coverage > p { font-size: 13px; font-weight: 500; color: #475569; }
-.coverage > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px 24px; margin-top: 14px; }
-.coverage a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border: 1px solid #dbe7f5; border-radius: 999px; background: #ffffff; color: #1e3a5f; font-size: 14px; font-weight: 500; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 150ms var(--ease-out-strong); }
-.coverage a:active { transform: scale(0.97); }
-.coverage svg { width: 19px; height: 19px; stroke-width: 1.75; color: #2563eb; }
+.section { max-width: 1160px; margin: auto; padding: clamp(56px, 6.5vw, 88px) 24px; scroll-margin-top: 30px; }
+.sectionHeading { max-width: 1112px; margin: 0 auto 32px; text-align: left; }
+.sectionHeading > p { margin-top: 12px; max-width: 580px; color: #475569; font-size: 15px; line-height: 1.7; }
+.cardIcon { display: inline-flex; justify-content: center; align-items: center; flex-shrink: 0; width: 42px; height: 42px; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 12px; background: #eff6ff; }
 
-.section { max-width: 1160px; margin: auto; padding: clamp(64px, 7vw, 96px) 24px; scroll-margin-top: 30px; }
-.sectionHeading { max-width: 1112px; margin: 0 auto 36px; text-align: left; }
-.sectionHeading > p { margin-top: 14px; max-width: 620px; color: #475569; font-size: 15px; line-height: 1.7; }
-
-.riverContinuation .statsSection { max-width: 1112px; padding: 56px 0 64px; }
-.statsSection .sectionHeading { display: grid; grid-template-columns: 1.15fr 1fr; align-items: end; gap: 20px 56px; }
-.statsSection .sectionHeading > p { margin: 0; }
-.statsGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.statCard { padding: 28px; border: 1px solid #d5e4f5; border-radius: 18px; background: #ffffff; transition: transform 180ms var(--ease-out-strong), border-color 180ms ease; }
-.cardIcon { display: inline-flex; justify-content: center; align-items: center; flex-shrink: 0; width: 44px; height: 44px; color: #2563eb; border: 1px solid #dbeafe; border-radius: 12px; background: #eff6ff; }
-.statCard > strong { display: block; color: #172554; font-size: clamp(36px, 4vw, 50px); font-weight: 600; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; margin-top: 26px; }
-.statCard h3 { margin-top: 12px; color: #172554; font-size: 16px; font-weight: 600; }
-.statCard > p { color: #475569; font-size: 14px; margin-top: 6px; line-height: 1.65; }
-.statLine { height: 4px; margin-top: 24px; background: #dbeafe; border-radius: 10px; overflow: hidden; }
-.statLine span { display: block; width: 100%; height: 100%; background: #2563eb; }
-.sourceNote { margin: 22px auto 0; text-align: center; font-size: 12px; color: #475569; line-height: 1.7; }
-.sourceNote a { display: inline; color: #1d4ed8; font-weight: 500; text-underline-offset: 3px; }
-.sourceNote a:hover { text-decoration: underline; }
-.sourceNote svg { display: inline; vertical-align: middle; }
-
-.about { display: grid; grid-template-columns: 1fr 1.05fr; gap: 64px; align-items: start; }
-.about p { font-size: 16px; color: #334155; line-height: 1.8; }
-.about p + p { margin-top: 16px; }
-.textLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 20px; font-size: 14px; color: #1d4ed8; font-weight: 600; }
-
-.features { max-width: none; background: #f0f6ff; border-block: 1px solid #dce8f6; }
-.featuresInner { max-width: 1112px; margin: 0 auto; }
-
-/* Interactive Atlas Preview Workbench */
-.atlasWorkbench {
+/* Pinned Full-Section 3D Panduan Cara Pakai (#cara-kerja) */
+.watershedTrack {
+  position: relative;
+  height: clamp(2200px, 280vh, 2700px);
+  scroll-margin-top: 0 !important;
+}
+.watershedStickyFrame {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 96px 24px 24px;
+}
+.watershedInner {
+  max-width: 1112px;
+  width: 100%;
+  margin: 0 auto;
+}
+.watershedHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px 48px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+.watershedHeader h2 { font-size: clamp(26px, 2.8vw, 36px); }
+.watershedEyebrow {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: #1d4ed8;
+}
+.watershedIntro { color: #475569; font-size: 14.5px; line-height: 1.6; }
+.watershedGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: clamp(24px, 3.6vw, 42px);
+  align-items: stretch;
+}
+.watershedStageCol { min-width: 0; display: flex; }
+.watershedStageCard {
+  width: 100%;
   border: 1px solid #cfe0f5;
   border-radius: 22px;
   background: #ffffff;
-  padding: clamp(16px, 2.5vw, 24px);
+  overflow: hidden;
 }
-.atlasTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #e2ecf7;
-}
-.atlasTab {
+.watershedStepPills {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 8px 14px;
-  border: 1px solid #d5e3f4;
-  border-radius: 12px;
-  background: #f8fbff;
-  color: #334155;
-  font-size: 13px;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #cbdcf2;
+  border-radius: 999px;
+  background: #fffffff2;
+}
+.watershedStepPill {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 160ms var(--ease-out-strong), color 160ms var(--ease-out-strong), border-color 160ms var(--ease-out-strong), transform 150ms var(--ease-out-strong);
+  transition: background-color 160ms ease, color 160ms ease, transform 150ms var(--ease-out-strong);
 }
-.atlasTab:active { transform: scale(0.97); }
-.atlasTab[data-active=true] {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-}
-.atlasTabIcon { display: inline-flex; align-items: center; }
+.watershedStepPill:active { transform: scale(0.96); }
+.watershedStepPill[data-active=true] { background: #2563eb; color: #ffffff; }
 
-.atlasStage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(20px, 3vw, 32px);
-  padding-top: 20px;
-  align-items: center;
+.watershedStops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
 }
-.atlasCanvasWrap {
-  border: 1px solid #d8e5f5;
+.watershedStop { display: flex; }
+.watershedStopButton {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  border: 1px solid #dce7f5;
   border-radius: 16px;
-  overflow: hidden;
-  background: #f4f8fd;
+  background: #f8fbff;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 160ms var(--ease-out-strong);
 }
-.atlasCanvasBar {
+.watershedStopButton:active { transform: scale(0.99); }
+.watershedStop[data-active=true] .watershedStopButton {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 10px 24px #1725540a;
+}
+.watershedStopNum {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e7f0fd;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.watershedStop[data-active=true] .watershedStopNum { background: #2563eb; color: #ffffff; }
+.watershedStopButton h3 { color: #172554; font-size: 15.5px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+.watershedStopButton p { margin-top: 4px; color: #475569; font-size: 13px; line-height: 1.5; }
+.watershedFooterCta { padding-top: 2px; }
+.watershedFooterCta .textLink { min-height: 36px; margin-top: 0; }
+
+/* Realistic Miniature SIBAJAWA WebGIS 3D Tutorial Stage */
+.tutorialViewport {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: clamp(360px, calc(100svh - 260px), 465px);
+  background: #f4f8fd;
+  overflow: hidden;
+  --tutorial-state: paused;
+}
+.tutorialViewport[data-ambient=running] { --tutorial-state: running; }
+.tutorialTopBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #e1ebf7;
+  min-height: 40px;
+  padding: 5px 12px;
+  border-bottom: 1px solid #e2ecf7;
+  background: #ffffff;
+  font-size: 11px;
+  color: #334155;
+  flex-shrink: 0;
+}
+.tutorialBrandPill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.tutorialBrandLogo {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+.tutorialRouteTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tutorialRouteTabs span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #64748b;
+}
+.tutorialRouteTabs span[data-active=true] {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+.tutorialMapArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.tutorialDioramaFill { width: 100%; height: 100%; }
+
+.tutorialMapHudTop {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.tutorialToolPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.tutorialToolPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1px solid #93c5fd;
+  border-radius: 999px;
+  background: #fffffff5;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.tutorialToolPill[data-active=true] {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+.tutorialDrawerToggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background: #fffffff5;
+  color: #1d4ed8;
+}
+.tutorialDrawerToggle[data-active=true] {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+.tutorialBlueIcon { color: #2563eb; flex-shrink: 0; }
+
+.tutorialSearchCard, .tutorialSimCard, .tutorialEvacCard {
+  position: absolute;
+  left: 12px;
+  bottom: 46px;
+  z-index: 4;
+  width: min(226px, calc(100% - 24px));
+  padding: 10px 12px;
+  border: 1px solid #93c5fd;
+  border-radius: 14px;
+  background: #fffffff5;
+  box-shadow: 0 10px 24px #17255414;
+}
+.tutorialSearchInput {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #2563eb;
+  border-radius: 999px;
+  background: #f8fbff;
+  font-size: 11px;
+  font-weight: 600;
+  color: #172554;
+}
+.tutorialCaret {
+  width: 1.5px;
+  height: 12px;
+  background: #2563eb;
+  animation: tutorialBlink 1s steps(2) infinite;
+  animation-play-state: var(--tutorial-state);
+}
+.tutorialSearchHit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 7px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+.tutorialSearchHit strong { font-size: 11px; font-weight: 600; color: #172554; }
+.tutorialSearchHit span { font-size: 10px; color: #475569; font-variant-numeric: tabular-nums; }
+
+.tutorialSimCard {
+  width: min(264px, calc(100% - 24px));
+}
+.tutorialSimHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #334155;
+}
+.tutorialSimHead strong {
+  color: #2563eb;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tutorialSimRange {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 8px 0 6px;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+.tutorialSimCard small { display: block; font-size: 10px; color: #64748b; }
+
+.tutorialEvacCard { display: flex; flex-direction: column; gap: 6px; }
+.tutorialEvacRow { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #334155; }
+.tutorialEvacRow strong { color: #172554; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tutorialEvacDotDanger, .tutorialEvacDotSafe {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.tutorialEvacDotDanger { background: #fee2e2; color: #dc2626; }
+.tutorialEvacDotSafe { background: #dcfce7; color: #15803d; }
+.tutorialEvacBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tutorialAjiDrawer {
+  position: absolute;
+  top: 44px;
+  right: 10px;
+  bottom: 46px;
+  z-index: 4;
+  width: min(230px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #93c5fd;
+  border-radius: 14px;
+  background: #fffffff7;
+  box-shadow: 0 10px 24px #17255414;
+}
+.tutorialSegment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+.tutorialSegment span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+}
+.tutorialSegment span[data-active=true] { background: #2563eb; color: #ffffff; }
+.tutorialChatQ {
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #172554;
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.tutorialChatA {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid #e2ecf7;
+  border-radius: 10px;
   background: #ffffff;
 }
-.atlasTag {
+.tutorialChatA p { font-size: 10.5px; line-height: 1.45; color: #334155; }
+.tutorialSourceChips { display: flex; flex-wrap: wrap; gap: 4px; }
+.tutorialSourceChips span {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.tutorialBottomBar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.tutorialBottomRight {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.tutorialModeChip {
+  padding: 4px 9px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #fffffff2;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.tutorialStepCaption {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffffeb;
   color: #334155;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
 }
-.atlasPauseBtn {
+.tutorialPauseBtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffffeb;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms var(--ease-out-strong);
+}
+.tutorialPauseBtn:active { transform: scale(0.97); }
+
+@keyframes tutorialBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Shared 3D WebGL Diorama Viewport & Projected Overlays */
+.dioramaViewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 34%, #ffffff 0%, #eef5ff 56%, #ddeafb 100%);
+  user-select: none;
+  touch-action: pan-y;
+}
+.dioramaDraggable { cursor: grab; }
+.dioramaDraggable[data-dragging=true] { cursor: grabbing; }
+.dioramaCanvas { display: block; width: 100%; height: 100%; }
+.dioramaOverlaySvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.dioramaPinsLayer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.dioramaPin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fffffff2;
+  color: #172554;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  box-shadow: 0 6px 16px #17255414;
+  transition: border-color 180ms ease, background-color 180ms ease, opacity 180ms ease, padding 180ms var(--ease-out-strong);
+  will-change: transform;
+}
+.dioramaPin[data-active=true] { z-index: 2; padding: 3px 10px 3px 4px; border-color: #2563eb; background: #ffffff; }
+.dioramaPinBadge {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dioramaPin[data-active=true] .dioramaPinBadge { background: #2563eb; color: #ffffff; }
+.dioramaPinLabel { font-variant-numeric: tabular-nums; }
+.dioramaPin[data-active=false] .dioramaPinLabel { display: none; }
+.dioramaControlsBar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.dioramaOrbitHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffffeb;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 500;
+}
+.dioramaPauseBtn {
+  margin-left: auto;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -236,66 +890,106 @@
   padding: 4px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  background: #f8fafc;
+  background: #ffffffeb;
   color: #1e293b;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms var(--ease-out-strong);
 }
-.atlasSvg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.dioramaPauseBtn:active { transform: scale(0.97); }
+.dioramaFallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: #172554;
+}
+.dioramaFallback p { font-size: 14px; font-weight: 600; }
+.dioramaFallback span { font-size: 12px; color: #475569; max-width: 340px; }
 
-.atlasDetails { display: flex; flex-direction: column; gap: 12px; }
-.atlasScopeBadge {
-  width: fit-content;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: #eff6ff;
+.textLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; font-size: 14px; color: #1d4ed8; font-weight: 600; }
+
+/* Streamlined Workspace Showcase (#fitur — seamless blend into CTA & footer) */
+.features {
+  max-width: none;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 16%, #f4f8ff 72%, #ffffff 100%);
+}
+.featuresInner { max-width: 1112px; margin: 0 auto; }
+
+.workspaceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.workspaceLead {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 3vw, 34px);
+  border: 1px solid #93c5fd;
+  border-radius: 22px;
+  background: #ffffff;
+}
+.workspaceLead h3 { margin-top: 20px; color: #172554; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; }
+.workspaceLead > p { margin-top: 10px; color: #475569; font-size: 14.5px; line-height: 1.65; }
+.workspacePills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.workspacePills span {
+  padding: 5px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #f8fbff;
   color: #1d4ed8;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
-.atlasDetails h3 { color: #172554; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.025em; }
-.atlasDetails > p { color: #475569; font-size: 14px; line-height: 1.7; }
-.atlasLegendBox {
-  margin-top: 4px;
-  padding: 14px 16px;
-  border: 1px solid #e2ecf7;
-  border-radius: 14px;
-  background: #f8fbff;
+.workspaceLeadAction { margin-top: auto; padding-top: 24px; }
+.workspaceLeadAction a { border-radius: 999px; padding-inline: 22px; }
+
+.workspaceCompanions { display: flex; flex-direction: column; gap: 14px; }
+.workspaceCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid #d5e4f5;
+  border-radius: 18px;
+  background: #ffffff;
+  transition: border-color 170ms ease, transform 160ms var(--ease-out-strong);
 }
-.atlasLegendBox h4 { color: #1e3a5f; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
-.atlasLegendBox ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.atlasLegendBox li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #475569; }
-.atlasLegendBox li strong { color: #172554; font-weight: 600; }
-.atlasLegendBox li span:last-child { margin-left: auto; text-align: right; }
-.atlasSwatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; border: 1px solid #0000001a; }
-.atlasCtaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
-.atlasSecondaryLink { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: #1d4ed8; font-size: 13px; font-weight: 600; }
-
-.mapFootnote { display: flex; align-items: start; justify-content: center; gap: 8px; max-width: 780px; margin: 20px auto 0; color: #475569; font-size: 12px; line-height: 1.65; text-align: center; }
-.mapFootnote svg { flex-shrink: 0; margin-top: 3px; color: #2563eb; }
-
-.workflow { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 64px; }
-.workflow > div > p { max-width: 380px; margin-top: 16px; font-size: 15px; color: #475569; line-height: 1.75; }
-.workflow ol { list-style: none; margin: 0; padding: 8px 24px; border: 1px solid #d5e4f5; border-radius: 20px; background: #f8fbff; }
-.workflow li { display: flex; gap: 18px; padding: 24px 0; border-bottom: 1px solid #e2ecf7; }
-.workflow li:last-child { border: 0; }
-.workflow li > span { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.workflow h3 { margin: 2px 0 6px; color: #172554; font-size: 17px; font-weight: 600; }
-.workflow li p { font-size: 14px; color: #475569; line-height: 1.65; }
+.workspaceCard:active { transform: scale(0.99); }
+.workspaceCardIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+.workspaceCardBody { min-width: 0; flex: 1; }
+.workspaceCardBody h3 { color: #172554; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.workspaceCardBody p { margin-top: 4px; color: #475569; font-size: 13.5px; line-height: 1.55; }
+.workspaceCardArrow { flex-shrink: 0; color: #64748b; transition: color 150ms ease, transform 160ms var(--ease-out-strong); }
 
 .landscape { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(#fff 10%, #fff0 60%, #eff6ff); }
 .landscape svg { position: absolute; bottom: 0; width: 100%; height: 520px; }
 .cloud { position: absolute; top: 13%; left: -6%; width: 250px; height: 80px; border-radius: 50%; background: radial-gradient(ellipse, #dbeafe99, #eff6ff88 45%, transparent 70%); filter: blur(15px); animation: cloudDrift 14s ease-in-out infinite alternate; }
 .cloud:nth-child(2) { left: auto; right: -3%; top: 20%; width: 300px; animation-delay: -7s; }
 
-.ctaSection { position: relative; isolation: isolate; padding: 32px 24px 148px; }
+.ctaSection { position: relative; isolation: isolate; padding: clamp(56px, 6vw, 88px) 24px 132px; }
 .ctaSection .landscape { bottom: -160px; }
 .ctaSection .landscape svg { bottom: -28px; height: 538px; }
 .ctaSection .cloud { display: none; }
-.ctaCard { max-width: 720px; margin: auto; padding: 44px; border: 1px solid #d5e4f5; border-radius: 24px; background: #ffffff; text-align: left; }
-.ctaCard h2 { font-size: clamp(26px, 3.1vw, 38px); }
-.ctaCard > p { margin: 14px 0 26px; color: #475569; font-size: 15px; line-height: 1.7; }
+.ctaCard { max-width: 720px; margin: auto; padding: 40px; border: 1px solid #d5e4f5; border-radius: 24px; background: #ffffff; text-align: left; }
+.ctaCard h2 { font-size: clamp(26px, 3.1vw, 36px); }
+.ctaCard > p { margin: 12px 0 24px; color: #475569; font-size: 15px; line-height: 1.65; }
 .ctaActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ctaSecondaryBtn { padding-inline: 20px; background: #ffffff; }
 
@@ -305,11 +999,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .heroFact:hover { background: #ffffff; transform: translateY(-2px); }
+  .heroScrollCue:hover { background: #ffffff; color: #1d4ed8; }
+  .heroPhaseBtn:not([data-active=true]):hover { background: #eff6ff; color: #1d4ed8; }
+  .heroAmbientToggle:hover { background: #ffffff; }
   .regionLink:hover { background: #f4f8ff; }
   .regionLink:hover .regionJump { opacity: 1; transform: translateX(0); }
-  .coverage a:hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
-  .statCard:hover { transform: translateY(-3px); border-color: #93c5fd; }
-  .atlasTab:not([data-active=true]):hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+  .watershedStop:not([data-active=true]) .watershedStopButton:hover { border-color: #93c5fd; background: #ffffff; }
+  .tutorialPauseBtn:hover, .dioramaPauseBtn:hover { background: #ffffff; }
+  .workspaceCard:hover { border-color: #2563eb; transform: translateY(-2px); }
+  .workspaceCard:hover .workspaceCardArrow { color: #2563eb; transform: translate(2px, -2px); }
 }
 
 @keyframes enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
@@ -321,43 +1019,48 @@
 }
 
 @media (max-width: 1000px) {
-  .about, .workflow, .atlasStage { grid-template-columns: 1fr; gap: 32px; }
-  .statsSection .sectionHeading { grid-template-columns: 1fr; gap: 14px; }
-  .statsGrid { grid-template-columns: repeat(2, 1fr); }
+  .regionSummary, .watershedHeader, .watershedGrid, .workspaceGrid { grid-template-columns: 1fr; gap: 24px; }
+  .watershedTrack { height: auto; scroll-margin-top: 96px !important; }
+  .watershedStickyFrame { position: relative; top: auto; min-height: auto; display: block; padding: 56px 24px; }
+  .watershedStops { gap: 12px; }
+  .tutorialViewport { height: auto; min-height: 360px; aspect-ratio: 4 / 3; }
 }
 
 @media (max-width: 760px) {
-  .hero { height: 800px; }
-  .heroContent { padding: 112px 20px 0; }
-  .hero h1 { font-size: clamp(40px, 9vw, 56px); margin-bottom: 16px; }
+  .heroScrollTrack { height: 1200px; }
+  .heroSticky { height: clamp(720px, 100svh, 860px); }
+  .heroContent { padding: 104px 20px 0; }
+  .heroSticky h1 { font-size: clamp(40px, 9vw, 56px); margin-bottom: 16px; }
   .heroDescription { font-size: 14px; max-width: 420px; }
   .actions { margin-top: 20px; gap: 14px; }
-  .heroAmbientToggle { right: 14px; bottom: 96px; }
+  .heroControlsCluster { left: 12px; right: 12px; bottom: 78px; justify-content: center; gap: 6px; }
+  .heroControlsRight { margin-left: 0; justify-content: center; gap: 6px; }
+  .heroScrollCue { display: none; }
+  .heroPhaseBtn { min-height: 36px; padding: 6px 10px; font-size: 11px; }
+  .heroAmbientToggle { min-height: 42px; padding: 6px 11px; font-size: 11px; }
   .heroShore { height: 88px; }
-  .riverContinuation { padding-inline: 16px; }
-  .regionSummary { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 18px; border-radius: 18px; }
-  .coverage { padding-block: 24px; }
-  .coverage > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .coverage a { justify-content: center; font-size: 12px; padding-inline: 10px; }
-  .section { padding: 56px 20px; }
-  .riverContinuation .statsSection { padding-block: 42px 32px; }
-  .statsGrid { grid-template-columns: 1fr; gap: 14px; }
-  .statCard { position: relative; padding: 22px; }
-  .statCard > .cardIcon { position: absolute; top: 22px; right: 22px; }
-  .statCard > strong { margin-top: 0; padding-right: 54px; font-size: clamp(32px, 9vw, 44px); }
-  .atlasTabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 14px; }
-  .atlasTab { flex-shrink: 0; }
-  .atlasLegendBox li { flex-wrap: wrap; }
-  .atlasLegendBox li span:last-child { margin-left: 22px; width: 100%; text-align: left; }
-  .mapFootnote { text-align: left; }
-  .workflow ol { padding-inline: 16px; }
-  .workflow li { gap: 12px; padding-block: 20px; }
-  .ctaSection { padding: 24px 16px 110px; }
+  .riverContinuation { padding: 0 16px 36px; }
+  .regionSummary { gap: 20px; padding: 22px 18px; border-radius: 18px; }
+  .summaryMetrics { gap: 10px; }
+  .section { padding: 48px 20px; }
+  .watershedStepPill { min-width: 26px; padding: 0 6px; }
+  .watershedStopButton { padding: 16px; }
+  .tutorialViewport { aspect-ratio: 4 / 3; min-height: 290px; }
+  .tutorialRouteTabs, .tutorialModeChip { display: none; }
+  .tutorialToolPills { flex-wrap: nowrap; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tutorialToolPill { flex-shrink: 0; gap: 3px; padding: 3px 6px; font-size: 9px; }
+  .tutorialAjiDrawer { top: 40px; width: min(212px, calc(100% - 20px)); }
+  .workspaceCard { padding: 16px 18px; }
+  .ctaSection { padding: 24px 16px 104px; }
   .ctaCard { padding: 28px 22px; }
   .footer { gap: 12px; padding: 18px 22px; border-radius: 24px; }
   .footer > a:last-child { flex-basis: 100%; margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroContent, .heroCloud, .riverCurrent, .cloud, .ctaSection .landscape svg { animation: none !important; }
+  .heroScrollTrack, .watershedTrack { height: auto; }
+  .heroSticky, .watershedStickyFrame { position: relative; min-height: auto; }
+  .heroContent, .heroSunPulse, .heroSunBeamA, .heroSunBeamB, .heroCloudBankDrift, .heroSvgCloudA, .heroSvgCloudB, .heroSvgCloudC, .heroValleyMist, .heroValleyMistB, .heroBirdGlideA, .heroBirdGlideB, .heroBirdGlideC, .heroBirdFlapA, .heroBirdFlapB, .heroBirdFlapC, .heroVillageWispA, .heroVillageWispB, .heroBambooSway, .heroBushLeftSway, .heroBananaSway, .heroPalmRightSway, .heroPalmLeftSway, .heroRiverCurrentA, .heroRiverCurrentB, .heroRiverCurrentC, .heroWaterGlintA, .heroWaterGlintB, .heroWaterGlintC, .heroBoulderRippleA, .heroBoulderRippleB, .heroBoulderRippleC, .heroRiverFoam, .heroRainDropA, .heroRainDropB, .heroRainDropC, .heroScrollCueIcon, .tutorialCaret, .cloud, .ctaSection .landscape svg { animation: none !important; }
+  .heroArt { transition: none !important; }
+  .heroAmbientToggle, .heroScrollCue, .tutorialPauseBtn, .dioramaPauseBtn { display: none; }
 }

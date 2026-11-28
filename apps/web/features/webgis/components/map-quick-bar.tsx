@@ -1,11 +1,25 @@
 "use client";
 
-import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
+import {
+  IconAdjustmentsHorizontal,
+  IconBuildingMosque,
+  IconFirstAidKit,
+  IconSchool,
+  IconShieldCheck,
+} from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { EVACUATION_CATEGORY_META } from "@/features/evacuation/category-icons";
 import { EVACUATION_CATEGORIES, type EvacuationCategoryId } from "@/features/evacuation/nearby-fallback";
 import { toggleSelection } from "../region-tree";
 import type { WorkspaceData, WorkspaceFilters } from "../types";
+
+const categoryIcons: Record<EvacuationCategoryId, typeof IconFirstAidKit> = {
+  kesehatan: IconFirstAidKit,
+  pendidikan: IconSchool,
+  ibadah: IconBuildingMosque,
+  umum: IconShieldCheck,
+};
 
 export function MapQuickBar({
   layers,
@@ -66,6 +80,8 @@ export function MapQuickBar({
                   <div className="grid grid-cols-2 gap-2">
                     {EVACUATION_CATEGORIES.map(({ id, label }) => {
                       const selected = evacuationCategories.includes(id);
+                      const meta = EVACUATION_CATEGORY_META[id];
+                      const Icon = categoryIcons[id];
                       return (
                         <Button
                           key={id}
@@ -73,11 +89,19 @@ export function MapQuickBar({
                           size="sm"
                           variant={selected ? "default" : "outline"}
                           aria-pressed={selected}
+                          className="justify-start gap-2 rounded-xl"
                           onClick={() => onEvacuationCategoriesChange(
                             selected ? evacuationCategories.filter((category) => category !== id) : [...evacuationCategories, id],
                           )}
                         >
-                          {label}
+                          <span
+                            aria-hidden="true"
+                            className="inline-grid size-5 shrink-0 place-items-center rounded-full text-white"
+                            style={{ backgroundColor: selected ? "rgba(255,255,255,0.22)" : meta.color }}
+                          >
+                            <Icon className="size-3.5" stroke={2.1} />
+                          </span>
+                          <span>{label}</span>
                         </Button>
                       );
                     })}

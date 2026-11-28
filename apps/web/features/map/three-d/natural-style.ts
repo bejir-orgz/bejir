@@ -24,6 +24,7 @@ export const MAPLIBRE_IDS = {
   thematicLineLayer: "sibajawa-thematic-line",
   riversSource: "sibajawa-rivers-source",
   riversLineLayer: "sibajawa-rivers-line",
+  riversFlowLayer: "sibajawa-rivers-flow",
   simHitSource: "sibajawa-sim-hit-source",
   simHitFillLayer: "sibajawa-sim-hit-fill",
   simHitLineLayer: "sibajawa-sim-hit-line",
@@ -34,6 +35,8 @@ export const MAPLIBRE_IDS = {
   simOutlineStrokeLayer: "sibajawa-sim-outline-stroke",
   simPointSource: "sibajawa-sim-point-source",
   simPointLayer: "sibajawa-sim-point-layer",
+  regionSpotlightSource: "sibajawa-region-spotlight-source",
+  regionSpotlightLayer: "sibajawa-region-spotlight-layer",
   boundarySource: "sibajawa-boundary-source",
   boundaryFillLayer: "sibajawa-boundary-fill",
   boundaryLineLayer: "sibajawa-boundary-line",
@@ -44,6 +47,10 @@ export const MAPLIBRE_IDS = {
   evacRoutePointsLayer: "sibajawa-evac-route-points-layer",
   evacSitesSource: "sibajawa-evac-sites-source",
   evacSitesLayer: "sibajawa-evac-sites-layer",
+  evacSitesIconsLayer: "sibajawa-evac-sites-icons",
+  userAccuracySource: "sibajawa-user-accuracy-source",
+  userAccuracyFillLayer: "sibajawa-user-accuracy-fill",
+  userAccuracyLineLayer: "sibajawa-user-accuracy-line",
 } as const;
 
 let sharedDemSource: InstanceType<typeof mlcontour.DemSource> | null = null;

@@ -10,6 +10,12 @@ import { OverviewButton } from "@/components/ui/overview-button";
 import dynamic from "next/dynamic";
 import { InteractiveMap } from "@/features/map/components/interactive-map";
 import { supportsWebGL } from "@/features/map/three-d/webgl-support";
+import {
+  formatUserLocationStatus,
+  requestBrowserLocation,
+  type UserLocateRequest,
+  type UserLocation,
+} from "@/features/map/user-location";
 import { EvacuationLayer } from "@/features/evacuation/evacuation-layer";
 import {
   ALL_EVACUATION_CATEGORIES,
@@ -102,7 +108,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   } | null>(null);
   const [simRegion, setSimRegion] = useState<SelectedSimRegion | null>(null);
   const [simStats, setSimStats] = useState<SimulationStats | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ lat: number; lng: number; nonce: number } | null>(null);
   const [safeEvacRequestNonce, setSafeEvacRequestNonce] = useState(0);
   const [safeEvacNote, setSafeEvacNote] = useState<string | null>(null);
   const [evacuationCategories, setEvacuationCategories] = useState<EvacuationCategoryId[]>([
@@ -126,6 +131,11 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const [riverStatus, setRiverStatus] = useState<{ message: string; retry?: () => void }>();
   const [thematicStatus, setThematicStatus] = useState<{ message: string; retry?: () => void }>();
   const [simStatus, setSimStatus] = useState<{ message: string; retry?: () => void }>();
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [userLocateRequest, setUserLocateRequest] = useState<UserLocateRequest | null>(null);
+  const [locatingUser, setLocatingUser] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<{ message: string }>();
+  const locationTimerRef = useRef<number | null>(null);
   const narrow = useSyncExternalStore(subscribeToWidth, getNarrowSnapshot, getServerSnapshot);
   const [panels, dispatch] = useReducer(panelReducer, data.initialFilters.regionIds.length ? { left: null, overview: true } : initialPanelState);
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
@@ -179,14 +189,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
     setSimTarget({ regencyId, districtId, point: null });
   }, []);
 
-  const handleZoomClose3d = useCallback(
-    (center: { lat: number; lng: number }) => {
-      if (webglAvailable) setUseClassicMap(false);
-      setFocusRequest({ lat: center.lat, lng: center.lng, nonce: Date.now() });
-    },
-    [webglAvailable],
-  );
-
   function handleFindSafeEvac() {
     if (!filters.layerIds.includes("evacuation")) {
       updateFilters({ layerIds: [...filters.layerIds, "evacuation"] });
@@ -194,7 +196,48 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
     setSafeEvacRequestNonce((prev) => prev + 1);
   }
 
-  const activeDataStatus = simStatus ?? regionStatus ?? routeStatus ?? riverStatus ??
+  useEffect(() => {
+    return () => {
+      if (locationTimerRef.current !== null) window.clearTimeout(locationTimerRef.current);
+    };
+  }, []);
+
+  const handleLocateUser = useCallback((intent: "map" | "simulation") => {
+    if (locationTimerRef.current !== null) {
+      window.clearTimeout(locationTimerRef.current);
+      locationTimerRef.current = null;
+    }
+    setLocatingUser(true);
+    setLocationStatus({ message: "Mendeteksi lokasi aktual Anda..." });
+
+    void requestBrowserLocation()
+      .then((location) => {
+        setUserLocation(location);
+        if (intent === "simulation" && location.insideWestJava) {
+          setSimScope("district");
+          setSafeEvacNote(null);
+          setSafeEvacRequestNonce(0);
+        }
+        setUserLocateRequest({ location, intent, nonce: Date.now() });
+        setLocationStatus({ message: formatUserLocationStatus(location, intent) });
+        locationTimerRef.current = window.setTimeout(() => {
+          setLocationStatus(undefined);
+        }, location.insideWestJava ? 4500 : 7500);
+      })
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : "Gagal mendeteksi lokasi aktual Anda.";
+        setLocationStatus({ message });
+        locationTimerRef.current = window.setTimeout(() => {
+          setLocationStatus(undefined);
+        }, 6500);
+      })
+      .finally(() => {
+        setLocatingUser(false);
+      });
+  }, []);
+
+  const activeDataStatus = locationStatus ?? simStatus ?? regionStatus ?? routeStatus ?? riverStatus ??
     (riversEnabled && !riverMode ? { message: "Memuat jaringan sungai…" } : undefined) ??
     thematicStatus ?? evacuation.dataStatus;
   const rawTimePeriod = filters.date
@@ -230,6 +273,9 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           <InteractiveMap
             dataStatus={activeDataStatus}
             onRetryWebGL={webglAvailable ? () => setUseClassicMap(false) : undefined}
+            userLocation={userLocation}
+            locatingUser={locatingUser}
+            onLocateUser={() => handleLocateUser("map")}
           >
             {(map) => (
               <>
@@ -271,7 +317,10 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             simParams={simParams}
             simPaused={simPaused}
             simTarget={simTarget}
-            focusRequest={focusRequest}
+            userLocation={userLocation}
+            userLocateRequest={userLocateRequest}
+            locatingUser={locatingUser}
+            onLocateUser={() => handleLocateUser("map")}
             safeEvacRequestNonce={safeEvacRequestNonce}
             onSafeEvacNoteChange={setSafeEvacNote}
             dataStatus={activeDataStatus}
@@ -294,7 +343,8 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           selectedRegion={simRegion}
           stats={simStats}
           safeEvacNote={safeEvacNote}
-          canZoom3d={webglAvailable === true}
+          locatingUser={locatingUser}
+          onLocateForSimulation={() => handleLocateUser("simulation")}
           onModeChange={(nextMode) => {
             setSimMode(nextMode);
             setSafeEvacNote(null);
@@ -305,7 +355,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           }}
           onParamsChange={(patch) => setSimParams((prev) => ({ ...prev, ...patch }))}
           onTogglePause={() => setSimPaused((prev) => !prev)}
-          onZoomClose3d={handleZoomClose3d}
           onFindSafeEvac={handleFindSafeEvac}
           onPickExample={(regencyId, districtId) => {
             setSafeEvacNote(null);
@@ -316,7 +365,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             setSimTarget(null);
             setSimRegion(null);
             setSimStats(null);
-            setFocusRequest(null);
             setSafeEvacRequestNonce(0);
             setSafeEvacNote(null);
           }}

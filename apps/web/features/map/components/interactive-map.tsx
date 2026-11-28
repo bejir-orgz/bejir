@@ -1,26 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Map as LeafletMap, TileLayer } from "leaflet";
-import { IconCurrentLocation, IconMinus, IconPlus } from "@tabler/icons-react";
+import type { Circle, CircleMarker, Map as LeafletMap, TileLayer } from "leaflet";
+import { IconCurrentLocation, IconLoader2, IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { westJavaBasemap } from "../basemap";
 import { westJavaBoundary, westJavaBoundaryColor, westJavaBoundaryWidth } from "../west-java-boundary";
+import { buildSpotlightMaskCollection } from "../three-d/sim-atmosphere";
+import type { UserLocation } from "../user-location";
 import "leaflet/dist/leaflet.css";
+
+const westJavaSpotlightMask = buildSpotlightMaskCollection([westJavaBoundary]);
 
 /** Owns map lifecycle; domain layers are composed by the workspace. */
 export function InteractiveMap({
   children,
   dataStatus,
   onRetryWebGL,
+  userLocation,
+  locatingUser = false,
+  onLocateUser,
 }: {
   children?: (map: LeafletMap) => ReactNode;
   dataStatus?: { message: string; retry?: () => void };
   onRetryWebGL?: () => void;
+  userLocation?: UserLocation | null;
+  locatingUser?: boolean;
+  onLocateUser?: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<LeafletMap | null>(null);
   const tileLayer = useRef<TileLayer | null>(null);
+  const userMarkerRef = useRef<CircleMarker | null>(null);
+  const userAccuracyRef = useRef<Circle | null>(null);
+  const lastUserFixRef = useRef<number>(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [zoom, setZoom] = useState(7);
   const [minZoom, setMinZoom] = useState(westJavaBasemap.minZoom);
@@ -60,6 +73,9 @@ export function InteractiveMap({
           if (!cancelled) setStatus("ready");
         });
         tiles.addTo(map);
+        L.geoJSON(westJavaSpotlightMask, {
+          style: { fillColor: "#f8fafc", fillOpacity: 0.48, stroke: false, interactive: false },
+        }).addTo(map);
         L.geoJSON(westJavaBoundary, {
           style: { color: westJavaBoundaryColor, weight: westJavaBoundaryWidth, dashArray: "6 4", opacity: 0.85, fill: false, interactive: false },
         }).addTo(map);
@@ -91,11 +107,51 @@ export function InteractiveMap({
     return () => {
       cancelled = true;
       observer?.disconnect();
+      userMarkerRef.current?.remove();
+      userAccuracyRef.current?.remove();
       map?.remove();
       instance.current = null;
       tileLayer.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = readyMap;
+    if (!map || !userLocation) return;
+    let cancelled = false;
+    void import("leaflet").then((L) => {
+      if (cancelled || instance.current !== map) return;
+      userMarkerRef.current?.remove();
+      userAccuracyRef.current?.remove();
+      const clampedAcc = Math.max(20, Math.min(2500, userLocation.accuracyM));
+      userAccuracyRef.current = L.circle([userLocation.lat, userLocation.lng], {
+        radius: clampedAcc,
+        color: "#2563eb",
+        weight: 1.25,
+        opacity: 0.4,
+        fillColor: "#2563eb",
+        fillOpacity: 0.12,
+        interactive: false,
+      }).addTo(map);
+      userMarkerRef.current = L.circleMarker([userLocation.lat, userLocation.lng], {
+        radius: 7,
+        color: "#ffffff",
+        weight: 2.5,
+        fillColor: "#2563eb",
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(map);
+      if (lastUserFixRef.current !== userLocation.updatedAt) {
+        lastUserFixRef.current = userLocation.updatedAt;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) map.setView([userLocation.lat, userLocation.lng], Math.max(map.getZoom(), 14), { animate: false });
+        else map.flyTo([userLocation.lat, userLocation.lng], Math.max(map.getZoom(), 14), { duration: 0.75 });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readyMap, userLocation]);
 
   return (
     <section
@@ -167,6 +223,23 @@ export function InteractiveMap({
               <IconMinus className="size-5" aria-hidden="true" />
             </Button>
           </div>
+          {onLocateUser ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className={`gis-reset-map bg-white dark:hover:bg-accent ${userLocation ? "border-blue-300 bg-blue-50/70" : ""}`}
+              aria-label="Gunakan lokasi aktual saya"
+              title="Lokasi saya"
+              disabled={locatingUser}
+              onClick={onLocateUser}
+            >
+              {locatingUser ? (
+                <IconLoader2 className="size-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconCurrentLocation className="size-5" aria-hidden="true" />
+              )}
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -179,7 +252,7 @@ export function InteractiveMap({
               else instance.current?.flyToBounds(westJavaBasemap.bounds, { padding: [24, 24], duration: 0.65 });
             }}
           >
-            <IconCurrentLocation className="size-5" aria-hidden="true" />
+            <IconMaximize className="size-5" aria-hidden="true" />
           </Button>
         </div>
 

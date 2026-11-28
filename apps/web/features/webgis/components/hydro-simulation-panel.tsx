@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import {
-  IconBuildingSkyscraper,
   IconChevronDown,
+  IconCurrentLocation,
+  IconLoader2,
   IconMap,
   IconPlayerPause,
   IconPlayerPlay,
@@ -56,12 +57,12 @@ export function HydroSimulationPanel({
   selectedRegion,
   stats,
   safeEvacNote,
-  canZoom3d,
+  locatingUser = false,
+  onLocateForSimulation,
   onModeChange,
   onScopeChange,
   onParamsChange,
   onTogglePause,
-  onZoomClose3d,
   onFindSafeEvac,
   onPickExample,
   onResetRegion,
@@ -74,12 +75,12 @@ export function HydroSimulationPanel({
   selectedRegion: SelectedSimRegion | null;
   stats: SimulationStats | null;
   safeEvacNote: string | null;
-  canZoom3d: boolean;
+  locatingUser?: boolean;
+  onLocateForSimulation?: () => void;
   onModeChange: (mode: SimulationMode) => void;
   onScopeChange: (scope: SimulationScope) => void;
   onParamsChange: (patch: Partial<SimulationParams>) => void;
   onTogglePause: () => void;
-  onZoomClose3d: (center: { lat: number; lng: number }) => void;
   onFindSafeEvac: () => void;
   onPickExample: (regencyId: number, districtId: number | null) => void;
   onResetRegion: () => void;
@@ -200,14 +201,23 @@ export function HydroSimulationPanel({
       <div className="flex flex-col gap-3">
         <fieldset className="min-w-0">
           <legend className="mb-1.5 text-sm font-medium text-blue-500">Jenis simulasi</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-blue-200 bg-blue-50 p-1">
+          <div className="relative grid grid-cols-2 gap-1 rounded-2xl border border-blue-200 bg-blue-50 p-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-xl bg-primary [transition:transform_200ms_var(--ease-out-strong)] motion-reduce:[transition:none]"
+              style={{ transform: mode === "landslide" ? "translate3d(calc(100% + 4px), 0, 0)" : "translate3d(0, 0, 0)" }}
+            />
             {scenarioOptions.map(({ value, label }) => (
               <Button
                 key={value}
                 type="button"
-                variant={mode === value ? "default" : "ghost"}
+                variant="ghost"
                 size="sm"
-                className="rounded-xl"
+                className={`relative z-1 rounded-xl transition-colors ${
+                  mode === value
+                    ? "text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
+                    : "text-neutral-700 hover:bg-white/60 hover:text-neutral-900"
+                }`}
                 aria-pressed={mode === value}
                 onClick={() => onModeChange(value)}
               >
@@ -251,6 +261,23 @@ export function HydroSimulationPanel({
               />
             </PopoverContent>
           </Popover>
+          {onLocateForSimulation && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-center rounded-2xl"
+              disabled={locatingUser}
+              onClick={onLocateForSimulation}
+            >
+              {locatingUser ? (
+                <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconCurrentLocation className="size-4 text-[var(--gis-blue)]" aria-hidden="true" />
+              )}
+              <span>{locatingUser ? "Mendeteksi lokasi aktual..." : "Gunakan Lokasi Saya"}</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -263,34 +290,18 @@ export function HydroSimulationPanel({
                 <p className="text-xs text-neutral-600">{selectedRegion.subtitle}</p>
               </div>
 
-              <div className="flex w-full items-center justify-between gap-2">
-                {hasEvacOrigin && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 rounded-2xl"
-                    onClick={onFindSafeEvac}
-                  >
-                    <IconRoute className="size-4" aria-hidden="true" />
-                    <span>Evakuasi Aman</span>
-                  </Button>
-                )}
-                {canZoom3d && stats?.focusCenter && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 rounded-2xl"
-                    onClick={() => {
-                      if (stats.focusCenter) onZoomClose3d(stats.focusCenter);
-                    }}
-                  >
-                    <IconBuildingSkyscraper className="size-4" aria-hidden="true" />
-                    <span>Lihat Dekat 3D</span>
-                  </Button>
-                )}
-              </div>
+              {hasEvacOrigin && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full rounded-2xl"
+                  onClick={onFindSafeEvac}
+                >
+                  <IconRoute className="size-4" aria-hidden="true" />
+                  <span>Evakuasi Aman</span>
+                </Button>
+              )}
             </div>
 
             {pointAssessment && (

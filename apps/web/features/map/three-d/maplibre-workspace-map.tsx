@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   CanvasSource,
+  ExpressionSpecification,
   GeoJSONSource,
   LngLatBoundsLike,
   Map as MapLibreMap,
@@ -13,6 +14,8 @@ import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from
 import {
   IconCompass,
   IconCurrentLocation,
+  IconLoader2,
+  IconMaximize,
   IconMinus,
   IconPlus,
 } from "@tabler/icons-react";
@@ -20,17 +23,29 @@ import { Button } from "@/components/ui/button";
 import { westJavaBasemap } from "../basemap";
 import { westJavaBoundary, westJavaBoundaryColor, westJavaBoundaryWidth } from "../west-java-boundary";
 import {
+  buildAccuracyCirclePolygon,
+  type UserLocateRequest,
+  type UserLocation,
+} from "../user-location";
+import {
   ensureContourProtocol,
   installNatural3DLayers,
   MAPLIBRE_IDS,
   OPENFREEMAP_LIBERTY_STYLE,
 } from "./natural-style";
+import { buildSpotlightMaskCollection, resolveSimulationAtmosphere } from "./sim-atmosphere";
+import { buildMapHoverCardElement } from "../hover-tooltip";
 import type { ThematicCollection, ThematicProperties } from "@/features/geography/thematic-geometry";
 import { isRegionSelected } from "@/features/webgis/region-tree";
 import { landCoverColor } from "@/features/geography/land-cover-colors";
 import { classColors, classLabels } from "@/features/geography/aggregation";
 import type { EvacuationSite } from "@/features/evacuation/types";
-import { fetchNearestEvacuationSite, formatStraightDistance } from "@/features/evacuation/nearby-fallback";
+import { EVACUATION_CATEGORY_META, registerEvacuationIcons } from "@/features/evacuation/category-icons";
+import {
+  fetchNearestEvacuationSite,
+  formatStraightDistance,
+  normalizeEvacuationCategory,
+} from "@/features/evacuation/nearby-fallback";
 import { riverTileMaxZoom, riverTileMinZoom, riverTileTemplate, riverVillageStatus } from "@/features/rivers/tiles";
 import type { RiverMode } from "@/features/rivers/use-river-mode";
 import { riverViewportLoader } from "@/features/rivers/viewport";
@@ -65,6 +80,18 @@ const thematicLabels: Record<string, string> = {
 };
 
 const emptyCollection: FeatureCollection = { type: "FeatureCollection", features: [] };
+const westJavaSpotlightMask = buildSpotlightMaskCollection([westJavaBoundary]);
+const provinceSpotlightOpacity: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  8.5,
+  0.54,
+  11.5,
+  0.34,
+  13.0,
+  0.22,
+];
 const simMaskCache3d = new Map<string, RegionRasterMask>();
 
 interface ProjectedRouteOverlay {
@@ -111,20 +138,21 @@ function thematicFillColor(id: string, row: ThematicProperties, range: [number, 
     : `hsl(215 80% ${92 - ratio * 57}%)`;
 }
 
-function thematicTooltipText(id: string, row: ThematicProperties): string {
-  const value =
-    id === "susceptibility"
-      ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
-      : id === "land-cover"
-        ? row.landcover_dominan || "—"
-        : id === "dem"
-          ? row.mean_elevasi_m == null
-            ? "—"
-            : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} m`
-          : row.mean_hujan_mm == null
-            ? "—"
-            : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm`;
-  return `Kecamatan ${row.district_name || row.district_id} · ${thematicLabels[id]}: ${value}`;
+function thematicValueText(id: string, row: ThematicProperties): string {
+  if (id === "susceptibility") {
+    return classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "-";
+  }
+  if (id === "land-cover") {
+    return row.landcover_dominan || "-";
+  }
+  if (id === "dem") {
+    return row.mean_elevasi_m == null
+      ? "-"
+      : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mdpl`;
+  }
+  return row.mean_hujan_mm == null
+    ? "-"
+    : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm/thn`;
 }
 
 function isGeoJsonSource(source: unknown): source is GeoJSONSource {
@@ -215,7 +243,10 @@ export function MapLibreWorkspaceMap({
   simParams,
   simPaused,
   simTarget,
-  focusRequest,
+  userLocation,
+  userLocateRequest,
+  locatingUser = false,
+  onLocateUser,
   safeEvacRequestNonce,
   onSafeEvacNoteChange,
   dataStatus,
@@ -240,7 +271,10 @@ export function MapLibreWorkspaceMap({
   simParams: SimulationParams;
   simPaused: boolean;
   simTarget: { regencyId: number; districtId: number | null; point: { lat: number; lng: number } | null } | null;
-  focusRequest: { lat: number; lng: number; nonce: number } | null;
+  userLocation?: UserLocation | null;
+  userLocateRequest?: UserLocateRequest | null;
+  locatingUser?: boolean;
+  onLocateUser?: () => void;
   safeEvacRequestNonce: number;
   onSafeEvacNoteChange: (note: string | null) => void;
   dataStatus?: { message: string; retry?: () => void };
@@ -263,12 +297,23 @@ export function MapLibreWorkspaceMap({
   const routeOverlayRef = useRef<ProjectedRouteOverlay | null>(null);
   const routeCasingPathRef = useRef<SVGPathElement | null>(null);
   const routeStrokePathRef = useRef<SVGPathElement | null>(null);
+  const routeFlowPathRef = useRef<SVGPathElement | null>(null);
   const routeOriginCircleRef = useRef<SVGCircleElement | null>(null);
+  const routeOriginPulseRef = useRef<SVGCircleElement | null>(null);
   const routeDestGroupRef = useRef<SVGGElement | null>(null);
   const routeDestCircleRef = useRef<SVGCircleElement | null>(null);
+  const routeDestPulseRef = useRef<SVGCircleElement | null>(null);
   const routeDestLabelRef = useRef<SVGTextElement | null>(null);
   const routeDestPillRef = useRef<SVGRectElement | null>(null);
+  const userDotGroupRef = useRef<SVGGElement | null>(null);
+  const userLocationRef = useRef<UserLocation | null>(null);
+  const triggerEvacRouteRef = useRef<((lng: number, lat: number) => void) | null>(null);
+  const lastHandledLocateNonceRef = useRef<number>(0);
+  const lastHandledSimLocateNonceRef = useRef<number>(0);
   const syncRouteOverlayRef = useRef<() => void>(() => {});
+  const triggerRouteRevealRef = useRef<() => void>(() => {});
+  const basemapGroupRef = useRef<HTMLDivElement | null>(null);
+  const basemapBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const revealStartRef = useRef<number>(0);
   const lastRegionKeyRef = useRef<string | null>(null);
 
@@ -278,6 +323,7 @@ export function MapLibreWorkspaceMap({
   const [minZoom, setMinZoom] = useState(defaultMinZoom);
   const [bearing, setBearing] = useState(0);
   const [basemap, setBasemap] = useState<(typeof basemaps)[number]["id"]>("terrain");
+  const [basemapPill, setBasemapPill] = useState<{ left: number; width: number } | null>(null);
   const [is3d, setIs3d] = useState(true);
   const [showContours, setShowContours] = useState(true);
   const [showBuildings3d, setShowBuildings3d] = useState(true);
@@ -354,10 +400,11 @@ export function MapLibreWorkspaceMap({
         const attribution = instance.getContainer().querySelector(".maplibregl-ctrl-attrib");
         if (attribution) metadataRef.current?.append(attribution);
         popupRef.current = new maplibregl.Popup({
+          className: "sibajawa-map-popup",
           closeButton: false,
           closeOnClick: false,
           maxWidth: "280px",
-          offset: 10,
+          offset: 12,
         });
 
         instance.on("error", () => {
@@ -366,6 +413,7 @@ export function MapLibreWorkspaceMap({
 
         instance.on("load", () => {
           if (cancelled) return;
+          registerEvacuationIcons(instance);
           const libertyLayers = instance.getStyle().layers;
           const belowBuildingsId = installNatural3DLayers(instance, demSource, {
             satellite: false,
@@ -384,7 +432,14 @@ export function MapLibreWorkspaceMap({
           addGeoSource(MAPLIBRE_IDS.simHitSource);
           addGeoSource(MAPLIBRE_IDS.simOutlineSource);
           addGeoSource(MAPLIBRE_IDS.simPointSource);
+          if (!instance.getSource(MAPLIBRE_IDS.regionSpotlightSource)) {
+            instance.addSource(MAPLIBRE_IDS.regionSpotlightSource, {
+              type: "geojson",
+              data: westJavaSpotlightMask,
+            });
+          }
           addGeoSource(MAPLIBRE_IDS.boundarySource);
+          addGeoSource(MAPLIBRE_IDS.userAccuracySource);
           addGeoSource(MAPLIBRE_IDS.evacRouteSource);
           addGeoSource(MAPLIBRE_IDS.evacRoutePointsSource);
           addGeoSource(MAPLIBRE_IDS.evacSitesSource);
@@ -471,12 +526,50 @@ export function MapLibreWorkspaceMap({
           );
           instance.addLayer(
             {
+              id: MAPLIBRE_IDS.regionSpotlightLayer,
+              type: "fill",
+              source: MAPLIBRE_IDS.regionSpotlightSource,
+              paint: {
+                "fill-color": "#f8fafc",
+                "fill-opacity": provinceSpotlightOpacity,
+                "fill-opacity-transition": { duration: 280, delay: 0 },
+              },
+            },
+            belowBuildingsId,
+          );
+          instance.addLayer(
+            {
               id: MAPLIBRE_IDS.boundaryFillLayer,
               type: "fill",
               source: MAPLIBRE_IDS.boundarySource,
               paint: {
                 "fill-color": "#3b82f6",
                 "fill-opacity": 0.08,
+              },
+            },
+            belowBuildingsId,
+          );
+          instance.addLayer(
+            {
+              id: MAPLIBRE_IDS.userAccuracyFillLayer,
+              type: "fill",
+              source: MAPLIBRE_IDS.userAccuracySource,
+              paint: {
+                "fill-color": "#2563eb",
+                "fill-opacity": 0.13,
+              },
+            },
+            belowBuildingsId,
+          );
+          instance.addLayer(
+            {
+              id: MAPLIBRE_IDS.userAccuracyLineLayer,
+              type: "line",
+              source: MAPLIBRE_IDS.userAccuracySource,
+              paint: {
+                "line-color": "#2563eb",
+                "line-width": 1.25,
+                "line-opacity": 0.36,
               },
             },
             belowBuildingsId,
@@ -514,16 +607,51 @@ export function MapLibreWorkspaceMap({
             source: MAPLIBRE_IDS.simOutlineSource,
             paint: { "line-color": "#1d4ed8", "line-width": 1.6, "line-opacity": 0.96 },
           });
+          // Far-zoom lightweight category dots (< 11.5) transitioning to 4-category badge icons (>= 11.5).
           instance.addLayer({
             id: MAPLIBRE_IDS.evacSitesLayer,
             type: "circle",
             source: MAPLIBRE_IDS.evacSitesSource,
+            maxzoom: 11.5,
             paint: {
-              "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.5, 13, 6, 16, 8],
-              "circle-color": "#ffffff",
-              "circle-stroke-color": "#15803d",
-              "circle-stroke-width": 2,
-              "circle-opacity": 0.96,
+              "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.6, 11.5, 5.8],
+              "circle-color": [
+                "match",
+                ["get", "categoryId"],
+                "kesehatan",
+                EVACUATION_CATEGORY_META.kesehatan.color,
+                "pendidikan",
+                EVACUATION_CATEGORY_META.pendidikan.color,
+                "ibadah",
+                EVACUATION_CATEGORY_META.ibadah.color,
+                EVACUATION_CATEGORY_META.umum.color,
+              ],
+              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 1.6,
+              "circle-opacity": 0.95,
+            },
+          });
+          instance.addLayer({
+            id: MAPLIBRE_IDS.evacSitesIconsLayer,
+            type: "symbol",
+            source: MAPLIBRE_IDS.evacSitesSource,
+            minzoom: 11.5,
+            layout: {
+              "icon-image": [
+                "match",
+                ["get", "categoryId"],
+                "kesehatan",
+                EVACUATION_CATEGORY_META.kesehatan.iconImageId,
+                "pendidikan",
+                EVACUATION_CATEGORY_META.pendidikan.iconImageId,
+                "ibadah",
+                EVACUATION_CATEGORY_META.ibadah.iconImageId,
+                EVACUATION_CATEGORY_META.umum.iconImageId,
+              ],
+              "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.68, 14, 0.84, 17, 0.98],
+              "icon-allow-overlap": ["step", ["zoom"], false, 14.5, true],
+              "icon-ignore-placement": false,
+              "icon-padding": 2,
             },
           });
           instance.addLayer({
@@ -572,12 +700,34 @@ export function MapLibreWorkspaceMap({
         });
 
         const syncRouteOverlay = () => {
+          const isProjectable = (pt: { x: number; y: number }) =>
+            Number.isFinite(pt.x) && Number.isFinite(pt.y) && Math.abs(pt.x) < 8000 && Math.abs(pt.y) < 8000;
+
+          const userDotEl = userDotGroupRef.current;
+          const activeUserLoc = userLocationRef.current;
+          if (userDotEl) {
+            if (activeUserLoc) {
+              const uPt = instance.project([activeUserLoc.lng, activeUserLoc.lat]);
+              if (isProjectable(uPt)) {
+                userDotEl.style.display = "";
+                userDotEl.setAttribute("transform", `translate(${uPt.x.toFixed(1)},${uPt.y.toFixed(1)})`);
+              } else {
+                userDotEl.style.display = "none";
+              }
+            } else {
+              userDotEl.style.display = "none";
+            }
+          }
+
           const data = routeOverlayRef.current;
           const casingEl = routeCasingPathRef.current;
           const strokeEl = routeStrokePathRef.current;
+          const flowEl = routeFlowPathRef.current;
           const originEl = routeOriginCircleRef.current;
+          const originPulseEl = routeOriginPulseRef.current;
           const destGroupEl = routeDestGroupRef.current;
           const destCircleEl = routeDestCircleRef.current;
+          const destPulseEl = routeDestPulseRef.current;
           const destLabelEl = routeDestLabelRef.current;
           const destPillEl = routeDestPillRef.current;
           if (!casingEl || !strokeEl || !originEl || !destGroupEl || !destCircleEl) return;
@@ -585,13 +735,12 @@ export function MapLibreWorkspaceMap({
           if (!data || !data.lines.length) {
             casingEl.setAttribute("d", "");
             strokeEl.setAttribute("d", "");
+            if (flowEl) flowEl.setAttribute("d", "");
             originEl.style.display = "none";
+            if (originPulseEl) originPulseEl.style.display = "none";
             destGroupEl.style.display = "none";
             return;
           }
-
-          const isProjectable = (pt: { x: number; y: number }) =>
-            Number.isFinite(pt.x) && Number.isFinite(pt.y) && Math.abs(pt.x) < 8000 && Math.abs(pt.y) < 8000;
 
           let d = "";
           for (const chain of data.lines) {
@@ -608,6 +757,7 @@ export function MapLibreWorkspaceMap({
           }
           casingEl.setAttribute("d", d);
           strokeEl.setAttribute("d", d);
+          if (flowEl) flowEl.setAttribute("d", d);
           strokeEl.setAttribute("stroke", data.color);
           if (data.dashed) {
             strokeEl.setAttribute("stroke-dasharray", "8 6");
@@ -620,8 +770,15 @@ export function MapLibreWorkspaceMap({
             originEl.style.display = "";
             originEl.setAttribute("cx", oPt.x.toFixed(1));
             originEl.setAttribute("cy", oPt.y.toFixed(1));
+            if (originPulseEl) {
+              originPulseEl.style.display = "";
+              originPulseEl.setAttribute("cx", oPt.x.toFixed(1));
+              originPulseEl.setAttribute("cy", oPt.y.toFixed(1));
+              originPulseEl.setAttribute("stroke", data.color);
+            }
           } else {
             originEl.style.display = "none";
+            if (originPulseEl) originPulseEl.style.display = "none";
           }
 
           const dPt = instance.project(data.dest);
@@ -629,6 +786,7 @@ export function MapLibreWorkspaceMap({
             destGroupEl.style.display = "";
             destGroupEl.setAttribute("transform", `translate(${dPt.x.toFixed(1)},${dPt.y.toFixed(1)})`);
             destCircleEl.setAttribute("fill", data.color);
+            if (destPulseEl) destPulseEl.setAttribute("stroke", data.color);
 
             if (destLabelEl && destPillEl) {
               if (destLabelEl.textContent !== data.destLabel) {
@@ -644,6 +802,48 @@ export function MapLibreWorkspaceMap({
           }
         };
         syncRouteOverlayRef.current = syncRouteOverlay;
+
+        const triggerRouteReveal = () => {
+          syncRouteOverlay();
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const strokeEl = routeStrokePathRef.current;
+          const casingEl = routeCasingPathRef.current;
+          if (strokeEl && casingEl) {
+            const len = strokeEl.getTotalLength();
+            if (Number.isFinite(len) && len > 2) {
+              const animOpts: KeyframeAnimationOptions = {
+                duration: 440,
+                easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+              };
+              const wasDashed = strokeEl.getAttribute("stroke-dasharray");
+              if (!wasDashed) {
+                strokeEl.animate(
+                  [
+                    { strokeDasharray: `${len} ${len}`, strokeDashoffset: len },
+                    { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 },
+                  ],
+                  animOpts,
+                );
+              } else {
+                strokeEl.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+              }
+              casingEl.animate(
+                [
+                  { strokeDasharray: `${len} ${len}`, strokeDashoffset: len },
+                  { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 },
+                ],
+                animOpts,
+              );
+            }
+          }
+          for (const pulseEl of [routeOriginPulseRef.current, routeDestPulseRef.current]) {
+            if (!pulseEl) continue;
+            pulseEl.classList.remove("gis-route-pulse");
+            void pulseEl.getBoundingClientRect();
+            pulseEl.classList.add("gis-route-pulse");
+          }
+        };
+        triggerRouteRevealRef.current = triggerRouteReveal;
 
         const syncCamera = () => {
           if (cancelled) return;
@@ -800,23 +1000,30 @@ export function MapLibreWorkspaceMap({
         geometry: f.geometry,
         properties: {
           fillColor: thematicFillColor(topLayerId, f.properties, range),
-          tooltip: thematicTooltipText(topLayerId, f.properties),
+          districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
+          metricLabel: thematicLabels[topLayerId],
+          metricValue: thematicValueText(topLayerId, f.properties),
         },
       }));
 
     source.setData({ type: "FeatureCollection", features });
   }, [mapReady, activeThematicIds, thematicCollection, regionIds]);
 
-  // 6) Render Selected Administrative Boundary Layer + FlyTo.
+  // 6) Render Selected Administrative Boundary Layer + Spotlight Dimming + FlyTo.
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
     const source = map.getSource(MAPLIBRE_IDS.boundarySource);
+    const spotlightSource = map.getSource(MAPLIBRE_IDS.regionSpotlightSource);
     if (!isGeoJsonSource(source)) return;
 
     const ids = regionIds.filter((id) => !id.startsWith("!"));
     if (!ids.length) {
       source.setData(emptyCollection);
+      if (isGeoJsonSource(spotlightSource)) spotlightSource.setData(westJavaSpotlightMask);
+      if (map.getLayer(MAPLIBRE_IDS.regionSpotlightLayer)) {
+        map.setPaintProperty(MAPLIBRE_IDS.regionSpotlightLayer, "fill-opacity", provinceSpotlightOpacity);
+      }
       return;
     }
 
@@ -853,6 +1060,16 @@ export function MapLibreWorkspaceMap({
           }
         }
         source.setData({ type: "FeatureCollection", features });
+        if (isGeoJsonSource(spotlightSource)) {
+          spotlightSource.setData(features.length ? buildSpotlightMaskCollection(features) : westJavaSpotlightMask);
+        }
+        if (map.getLayer(MAPLIBRE_IDS.regionSpotlightLayer)) {
+          map.setPaintProperty(
+            MAPLIBRE_IDS.regionSpotlightLayer,
+            "fill-opacity",
+            features.length ? 0.28 : provinceSpotlightOpacity,
+          );
+        }
         if (Number.isFinite(minLng) && Number.isFinite(minLat)) {
           const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           map.fitBounds(
@@ -868,6 +1085,10 @@ export function MapLibreWorkspaceMap({
       .catch(() => {
         if (!controller.signal.aborted) {
           source.setData(emptyCollection);
+          if (isGeoJsonSource(spotlightSource)) spotlightSource.setData(westJavaSpotlightMask);
+          if (map.getLayer(MAPLIBRE_IDS.regionSpotlightLayer)) {
+            map.setPaintProperty(MAPLIBRE_IDS.regionSpotlightLayer, "fill-opacity", provinceSpotlightOpacity);
+          }
           onRegionStatus({ message: "Batas wilayah belum dapat dimuat. Pilih ulang wilayah untuk mencoba lagi." });
         }
       });
@@ -878,7 +1099,7 @@ export function MapLibreWorkspaceMap({
     };
   }, [mapReady, regionIds, onRegionStatus]);
 
-  // 7) Render Evacuation Sites (14,338 points on GPU WebGL circle layer).
+  // 7) Render Evacuation Sites (14,338 points with 4 category badge icons & hover metadata).
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
@@ -892,7 +1113,9 @@ export function MapLibreWorkspaceMap({
       type: "Feature",
       geometry: { type: "Point", coordinates: [site.longitude, site.latitude] },
       properties: {
-        tooltip: `${site.name || "Lokasi tanpa nama"} · ${site.category || "Kategori tidak tersedia"}`,
+        categoryId: normalizeEvacuationCategory(site.category),
+        siteName: site.name || "Lokasi evakuasi tanpa nama",
+        rawCategory: site.category || "",
       },
     }));
     source.setData({ type: "FeatureCollection", features });
@@ -909,15 +1132,17 @@ export function MapLibreWorkspaceMap({
     }
     const sourceId = MAPLIBRE_IDS.riversSource;
     const layerId = MAPLIBRE_IDS.riversLineLayer;
+    const flowLayerId = MAPLIBRE_IDS.riversFlowLayer;
     let failed = false;
     const clearTiles = () => {
+      if (map.getLayer(flowLayerId)) map.removeLayer(flowLayerId);
       if (map.getLayer(layerId)) map.removeLayer(layerId);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
     };
     const loadTiles = () => {
       failed = false;
       clearTiles();
-      onRiverStatus({ message: "Memuat jaringan sungai…" });
+      onRiverStatus({ message: "Memuat jaringan sungai..." });
       map.addSource(sourceId, {
         type: "vector",
         tiles: [window.location.origin + riverTiles],
@@ -929,7 +1154,20 @@ export function MapLibreWorkspaceMap({
         type: "line",
         source: sourceId,
         "source-layer": "rivers",
-        paint: { "line-color": "#0284c7", "line-width": 2, "line-opacity": 0.88 },
+        paint: { "line-color": "#0284c7", "line-width": 2.2, "line-opacity": 0.9 },
+      }, MAPLIBRE_IDS.simHitFillLayer);
+      map.addLayer({
+        id: flowLayerId,
+        type: "line",
+        source: sourceId,
+        "source-layer": "rivers",
+        minzoom: 11,
+        paint: {
+          "line-color": "#7dd3fc",
+          "line-width": 1.45,
+          "line-opacity": 0.82,
+          "line-dasharray": [0, 4, 3],
+        },
       }, MAPLIBRE_IDS.simHitFillLayer);
     };
     const onData = (event: { sourceId?: string; isSourceLoaded?: boolean }) => {
@@ -956,12 +1194,25 @@ export function MapLibreWorkspaceMap({
     if (!mapReady || !map || !riversEnabled || riverMode !== "geojson") return;
     const sourceId = MAPLIBRE_IDS.riversSource;
     const layerId = MAPLIBRE_IDS.riversLineLayer;
+    const flowLayerId = MAPLIBRE_IDS.riversFlowLayer;
     map.addSource(sourceId, { type: "geojson", data: emptyCollection });
     map.addLayer({
       id: layerId,
       type: "line",
       source: sourceId,
-      paint: { "line-color": "#0284c7", "line-width": 2, "line-opacity": 0.88 },
+      paint: { "line-color": "#0284c7", "line-width": 2.2, "line-opacity": 0.9 },
+    }, MAPLIBRE_IDS.simHitFillLayer);
+    map.addLayer({
+      id: flowLayerId,
+      type: "line",
+      source: sourceId,
+      minzoom: 11,
+      paint: {
+        "line-color": "#7dd3fc",
+        "line-width": 1.45,
+        "line-opacity": 0.82,
+        "line-dasharray": [0, 4, 3],
+      },
     }, MAPLIBRE_IDS.simHitFillLayer);
     const source = map.getSource(sourceId);
     const loader = riverViewportLoader(riverRegionKey ? riverRegionKey.split(",") : [], (data) => {
@@ -976,11 +1227,94 @@ export function MapLibreWorkspaceMap({
     return () => {
       loader.abort();
       map.off("moveend", load);
+      if (map.getLayer(flowLayerId)) map.removeLayer(flowLayerId);
       if (map.getLayer(layerId)) map.removeLayer(layerId);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
       onRiverStatus(undefined);
     };
   }, [mapReady, riversEnabled, riverMode, riverRegionKey, onRiverStatus]);
+
+  // 8b) Gentle animated river current shimmer on zoom >= 11 (throttled ~12fps, pauses offscreen / reduced motion).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !riversEnabled) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const dashSequence: number[][] = [
+      [0, 4, 3],
+      [0.5, 4, 2.5],
+      [1, 4, 2],
+      [1.5, 4, 1.5],
+      [2, 4, 1],
+      [2.5, 4, 0.5],
+      [3, 4, 0],
+      [0, 0.5, 3, 3.5],
+      [0, 1.5, 3, 2.5],
+      [0, 2.5, 3, 1.5],
+      [0, 3.5, 3, 0.5],
+    ];
+    let step = 0;
+    let rafId = 0;
+    let lastTs = 0;
+
+    const tick = (now: number) => {
+      if (!document.hidden && now - lastTs >= 85) {
+        lastTs = now;
+        if (map.getZoom() >= 11 && map.getLayer(MAPLIBRE_IDS.riversFlowLayer)) {
+          step = (step + 1) % dashSequence.length;
+          map.setPaintProperty(MAPLIBRE_IDS.riversFlowLayer, "line-dasharray", dashSequence[step]);
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mapReady, riversEnabled, riverMode]);
+
+  // 8c) Dynamic 3D Sky & Lighting Atmosphere responding smoothly to simulation intensity.
+  const simAtmosphere = useMemo(
+    () => resolveSimulationAtmosphere(simulationOpen && Boolean(simTarget), simMode, simParams),
+    [simulationOpen, simTarget, simMode, simParams],
+  );
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    try {
+      map.setSky({
+        "sky-color": simAtmosphere.skyColor,
+        "sky-horizon-blend": simAtmosphere.skyHorizonBlend,
+        "horizon-color": simAtmosphere.horizonColor,
+        "horizon-fog-blend": 0.72,
+        "fog-color": simAtmosphere.fogColor,
+        "fog-ground-blend": 0.85,
+        "atmosphere-blend": simAtmosphere.atmosphereBlend,
+      });
+      map.setLight({
+        anchor: "viewport",
+        color: simAtmosphere.intensity > 0.5 ? "#dbeafe" : "#ffffff",
+        intensity: simAtmosphere.lightIntensity,
+      });
+    } catch {
+      // Style may be reloading; ignore transient sky/light update errors.
+    }
+  }, [mapReady, simAtmosphere]);
+
+  // Measure sliding active pill behind Terrain / Peta Jalan / Satelit switcher.
+  useEffect(() => {
+    const updatePill = () => {
+      const btn = basemapBtnRefs.current.get(basemap);
+      if (!btn) return;
+      setBasemapPill({ left: btn.offsetLeft, width: btn.offsetWidth });
+    };
+    updatePill();
+    const group = basemapGroupRef.current;
+    if (!group) return;
+    const ro = new ResizeObserver(updatePill);
+    ro.observe(group);
+    return () => ro.disconnect();
+  }, [basemap]);
 
   // 9) Resolve Simulation Target into Raster Mask + Stats.
   const resolvedSim = useMemo<{ region: SelectedSimRegion; geometries: (Polygon | MultiPolygon)[] } | null>(() => {
@@ -1135,22 +1469,72 @@ export function MapLibreWorkspaceMap({
     }
   }, [mapReady, simulationOpen, thematicCollection, resolvedSim, simMode]);
 
-  // 11) Respond to "Lihat Dekat 3D (Gedung & Kontur)" button request.
+  // 11a) Sync actual user GPS accuracy ring and screen-projected blue GPS dot.
+  useEffect(() => {
+    userLocationRef.current = userLocation ?? null;
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    const accSource = map.getSource(MAPLIBRE_IDS.userAccuracySource);
+    if (isGeoJsonSource(accSource)) {
+      accSource.setData(
+        userLocation
+          ? {
+              type: "FeatureCollection",
+              features: [buildAccuracyCirclePolygon(userLocation.lng, userLocation.lat, userLocation.accuracyM)],
+            }
+          : emptyCollection,
+      );
+    }
+    syncRouteOverlayRef.current();
+  }, [mapReady, userLocation]);
+
+  // 11a-ii) Fly to actual user location and trigger evacuation route or simulation district match when requested.
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || !focusRequest) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setIs3d(true);
-    map.setMaxPitch(maxPitch);
-    setShowBuildings3d(true);
-    map.flyTo({
-      center: [focusRequest.lng, focusRequest.lat],
-      zoom: 15.2,
-      pitch: 58,
-      bearing: reduced ? 0 : -20,
-      duration: reduced ? 0 : 1200,
-    });
-  }, [mapReady, focusRequest]);
+    if (!mapReady || !map || !userLocateRequest) return;
+    const { location, intent, nonce } = userLocateRequest;
+
+    if (lastHandledLocateNonceRef.current !== nonce) {
+      lastHandledLocateNonceRef.current = nonce;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.flyTo({
+        center: [location.lng, location.lat],
+        zoom: Math.max(map.getZoom(), 14.4),
+        pitch: is3d ? Math.min(map.getMaxPitch(), Math.max(42, map.getPitch())) : 0,
+        duration: reduced ? 0 : 900,
+      });
+      if (intent === "map" && evacuationEnabled && !simulationOpen && location.insideWestJava) {
+        triggerEvacRouteRef.current?.(location.lng, location.lat);
+      }
+    }
+
+    if (
+      intent === "simulation" &&
+      location.insideWestJava &&
+      thematicCollection &&
+      lastHandledSimLocateNonceRef.current !== nonce
+    ) {
+      lastHandledSimLocateNonceRef.current = nonce;
+      for (const feature of thematicCollection.features) {
+        if (pointInGeometry(location.lng, location.lat, feature.geometry)) {
+          onSelectSimTarget({
+            regencyId: feature.properties.regency_id,
+            districtId: feature.properties.district_id,
+            point: { lat: location.lat, lng: location.lng },
+          });
+          break;
+        }
+      }
+    }
+  }, [
+    mapReady,
+    userLocateRequest,
+    is3d,
+    evacuationEnabled,
+    simulationOpen,
+    thematicCollection,
+    onSelectSimTarget,
+  ]);
 
   // 11b) Respond to "Evakuasi Aman" button inside active simulation (finds nearest site outside flood/landslide zone).
   useEffect(() => {
@@ -1209,7 +1593,7 @@ export function MapLibreWorkspaceMap({
       dashed: true,
       destLabel: match.name.length > 28 ? `${match.name.slice(0, 27)}...` : match.name,
     };
-    syncRouteOverlayRef.current();
+    triggerRouteRevealRef.current();
 
     const minLng = Math.min(origin.lng, match.longitude);
     const maxLng = Math.max(origin.lng, match.longitude);
@@ -1409,6 +1793,98 @@ export function MapLibreWorkspaceMap({
       onRouteStatus(undefined);
     }
 
+    const triggerEvacRouteFrom = (originLng: number, originLat: number) => {
+      routeController?.abort();
+      const active = new AbortController();
+      routeController = active;
+      clearRoute();
+      onRouteStatus({ message: "Mencari rute evakuasi terdekat..." });
+
+      const payload: RouteRequest = {
+        origin_longitude: originLng,
+        origin_latitude: originLat,
+        travel_mode: "driving",
+        limit: 1,
+      };
+      requestBackend<RouteResponse>("/api/v1/evacuation/routes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: active.signal,
+      })
+        .then((result) => {
+          if (active.signal.aborted) return;
+          const route = result.routes[0];
+          if (!route || !isGeometry(route.geometry)) {
+            throw new Error("Tidak ada tujuan evakuasi yang dapat dijangkau.");
+          }
+          const name = route.evacuation_site.name || "Titik evakuasi";
+          const chains = extractLineChains(route.geometry);
+          const originCoord: [number, number] = [originLng, originLat];
+          const destCoord: [number, number] = [route.evacuation_site.longitude, route.evacuation_site.latitude];
+          routeOverlayRef.current = {
+            lines: chains.length ? chains : [sampleGuideLine(originCoord, destCoord, 16)],
+            origin: originCoord,
+            dest: destCoord,
+            color: "#2563eb",
+            dashed: false,
+            destLabel: name.length > 28 ? `${name.slice(0, 27)}...` : name,
+          };
+          triggerRouteRevealRef.current();
+          const b = boundsOfGeometry(route.geometry);
+          if (b) {
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            map.fitBounds(b, { padding: 64, maxZoom: 16.5, duration: reduced ? 0 : 850 });
+          }
+          onRouteStatus({
+            message: `Rute berkendara ke ${name} · ${(route.distance_m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} km · ${route.duration_minutes.toLocaleString("id-ID", { maximumFractionDigits: 1 })} menit`,
+          });
+        })
+        .catch(async (error) => {
+          if (active.signal.aborted) return;
+          const reason = error instanceof Error ? error.message : "Pencarian rute gagal.";
+          try {
+            const site = await fetchNearestEvacuationSite(originLng, originLat, active.signal);
+            if (active.signal.aborted) return;
+            if (!site) {
+              onRouteStatus({ message: `${reason} Tidak ada titik evakuasi di sekitar sini.` });
+              return;
+            }
+            const siteLabel = site.name || "Titik evakuasi terdekat";
+            const originCoord: [number, number] = [originLng, originLat];
+            const destCoord: [number, number] = [site.longitude, site.latitude];
+            routeOverlayRef.current = {
+              lines: [sampleGuideLine(originCoord, destCoord, 16)],
+              origin: originCoord,
+              dest: destCoord,
+              color: "#b45309",
+              dashed: true,
+              destLabel: siteLabel.length > 28 ? `${siteLabel.slice(0, 27)}...` : siteLabel,
+            };
+            triggerRouteRevealRef.current();
+            const minLng = Math.min(originLng, site.longitude);
+            const maxLng = Math.max(originLng, site.longitude);
+            const minLat = Math.min(originLat, site.latitude);
+            const maxLat = Math.max(originLat, site.latitude);
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            map.fitBounds(
+              [
+                [minLng, minLat],
+                [maxLng, maxLat],
+              ],
+              { padding: 64, maxZoom: 16.5, duration: reduced ? 0 : 750 },
+            );
+            const away = formatStraightDistance(site.distance_m);
+            onRouteStatus({
+              message: `${reason} Titik terdekat: ${site.name || "tanpa nama"} · ${away} garis lurus, bukan jarak berkendara. Klik lagi untuk mencoba rute.`,
+            });
+          } catch {
+            if (!active.signal.aborted) onRouteStatus({ message: reason });
+          }
+        });
+    };
+    triggerEvacRouteRef.current = evacuationEnabled && !simulationOpen ? triggerEvacRouteFrom : null;
+
     const handleClick = (event: MapMouseEvent) => {
       if (simulationOpen && thematicCollection) {
         const { lat, lng } = event.lngLat;
@@ -1426,94 +1902,7 @@ export function MapLibreWorkspaceMap({
       }
 
       if (evacuationEnabled && !simulationOpen) {
-        routeController?.abort();
-        const active = new AbortController();
-        routeController = active;
-        clearRoute();
-        onRouteStatus({ message: "Mencari rute evakuasi terdekat..." });
-
-        const payload: RouteRequest = {
-          origin_longitude: event.lngLat.lng,
-          origin_latitude: event.lngLat.lat,
-          travel_mode: "driving",
-          limit: 1,
-        };
-        requestBackend<RouteResponse>("/api/v1/evacuation/routes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal: active.signal,
-        })
-          .then((result) => {
-            if (active.signal.aborted) return;
-            const route = result.routes[0];
-            if (!route || !isGeometry(route.geometry)) {
-              throw new Error("Tidak ada tujuan evakuasi yang dapat dijangkau.");
-            }
-            const name = route.evacuation_site.name || "Titik evakuasi";
-            const chains = extractLineChains(route.geometry);
-            const originCoord: [number, number] = [event.lngLat.lng, event.lngLat.lat];
-            const destCoord: [number, number] = [route.evacuation_site.longitude, route.evacuation_site.latitude];
-            routeOverlayRef.current = {
-              lines: chains.length ? chains : [sampleGuideLine(originCoord, destCoord, 16)],
-              origin: originCoord,
-              dest: destCoord,
-              color: "#2563eb",
-              dashed: false,
-              destLabel: name.length > 28 ? `${name.slice(0, 27)}...` : name,
-            };
-            syncRouteOverlayRef.current();
-            const b = boundsOfGeometry(route.geometry);
-            if (b) {
-              const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              map.fitBounds(b, { padding: 64, maxZoom: 16.5, duration: reduced ? 0 : 850 });
-            }
-            onRouteStatus({
-              message: `Rute berkendara ke ${name} · ${(route.distance_m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} km · ${route.duration_minutes.toLocaleString("id-ID", { maximumFractionDigits: 1 })} menit`,
-            });
-          })
-          .catch(async (error) => {
-            if (active.signal.aborted) return;
-            const reason = error instanceof Error ? error.message : "Pencarian rute gagal.";
-            try {
-              const site = await fetchNearestEvacuationSite(event.lngLat.lng, event.lngLat.lat, active.signal);
-              if (active.signal.aborted) return;
-              if (!site) {
-                onRouteStatus({ message: `${reason} Tidak ada titik evakuasi di sekitar sini.` });
-                return;
-              }
-              const siteLabel = site.name || "Titik evakuasi terdekat";
-              const originCoord: [number, number] = [event.lngLat.lng, event.lngLat.lat];
-              const destCoord: [number, number] = [site.longitude, site.latitude];
-              routeOverlayRef.current = {
-                lines: [sampleGuideLine(originCoord, destCoord, 16)],
-                origin: originCoord,
-                dest: destCoord,
-                color: "#b45309",
-                dashed: true,
-                destLabel: siteLabel.length > 28 ? `${siteLabel.slice(0, 27)}...` : siteLabel,
-              };
-              syncRouteOverlayRef.current();
-              const minLng = Math.min(event.lngLat.lng, site.longitude);
-              const maxLng = Math.max(event.lngLat.lng, site.longitude);
-              const minLat = Math.min(event.lngLat.lat, site.latitude);
-              const maxLat = Math.max(event.lngLat.lat, site.latitude);
-              const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              map.fitBounds(
-                [
-                  [minLng, minLat],
-                  [maxLng, maxLat],
-                ],
-                { padding: 64, maxZoom: 16.5, duration: reduced ? 0 : 750 },
-              );
-              const away = formatStraightDistance(site.distance_m);
-              onRouteStatus({
-                message: `${reason} Titik terdekat: ${site.name || "tanpa nama"} · ${away} garis lurus, bukan jarak berkendara. Klik lagi untuk mencoba rute.`,
-              });
-            } catch {
-              if (!active.signal.aborted) onRouteStatus({ message: reason });
-            }
-          });
+        triggerEvacRouteFrom(event.lngLat.lng, event.lngLat.lat);
       }
     };
 
@@ -1521,33 +1910,73 @@ export function MapLibreWorkspaceMap({
       const popup = popupRef.current;
       if (!popup) return;
       const queryLayers: string[] = [];
-      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesLayer)) queryLayers.push(MAPLIBRE_IDS.evacSitesLayer);
+      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesIconsLayer)) {
+        queryLayers.push(MAPLIBRE_IDS.evacSitesIconsLayer);
+      }
+      if (evacuationEnabled && map.getLayer(MAPLIBRE_IDS.evacSitesLayer)) {
+        queryLayers.push(MAPLIBRE_IDS.evacSitesLayer);
+      }
       if (riversEnabled && map.getLayer(MAPLIBRE_IDS.riversLineLayer)) queryLayers.push(MAPLIBRE_IDS.riversLineLayer);
       if (activeThematicIds.length > 0 && map.getLayer(MAPLIBRE_IDS.thematicFillLayer)) {
         queryLayers.push(MAPLIBRE_IDS.thematicFillLayer);
       }
       if (!queryLayers.length) {
         popup.remove();
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
         return;
       }
       const hits = map.queryRenderedFeatures(event.point, { layers: queryLayers });
       const first = hits[0];
-      const text = first?.layer.id === MAPLIBRE_IDS.riversLineLayer
-        ? `${first.properties.name || "Sungai tanpa nama"} · ${first.properties.river_type || "Jenis belum tersedia"}`
-        : typeof first?.properties?.tooltip === "string" ? first.properties.tooltip : "";
-      if (text) {
-        popup.setLngLat(event.lngLat).setText(text).addTo(map);
+      if (!first) {
+        popup.remove();
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
+        return;
+      }
+
+      const props = first.properties ?? {};
+      let card: HTMLDivElement | null = null;
+      if (first.layer.id === MAPLIBRE_IDS.evacSitesIconsLayer || first.layer.id === MAPLIBRE_IDS.evacSitesLayer) {
+        card = buildMapHoverCardElement({
+          kind: "evacuation",
+          name: typeof props.siteName === "string" ? props.siteName : "Lokasi evakuasi tanpa nama",
+          rawCategory: typeof props.rawCategory === "string" ? props.rawCategory : "",
+          hint: !simulationOpen ? "Klik peta untuk rute terdekat" : undefined,
+        });
+      } else if (first.layer.id === MAPLIBRE_IDS.riversLineLayer) {
+        card = buildMapHoverCardElement({
+          kind: "river",
+          name: typeof props.name === "string" && props.name ? props.name : "Sungai tanpa nama",
+          riverType: typeof props.river_type === "string" && props.river_type ? props.river_type : "Segmen sungai",
+        });
+      } else if (first.layer.id === MAPLIBRE_IDS.thematicFillLayer && typeof props.districtName === "string") {
+        card = buildMapHoverCardElement({
+          kind: "district",
+          districtName: props.districtName,
+          metricLabel: typeof props.metricLabel === "string" ? props.metricLabel : "Parameter",
+          metricValue: typeof props.metricValue === "string" ? props.metricValue : "-",
+          swatchColor: typeof props.fillColor === "string" ? props.fillColor : undefined,
+        });
+      }
+
+      if (card) {
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "pointer";
+        popup.setLngLat(event.lngLat).setDOMContent(card).addTo(map);
       } else {
+        canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
         popup.remove();
       }
     };
 
-    const handleMouseOut = () => popupRef.current?.remove();
+    const handleMouseOut = () => {
+      canvasEl.style.cursor = simulationOpen ? "crosshair" : "";
+      popupRef.current?.remove();
+    };
 
     map.on("click", handleClick);
     map.on("mousemove", handleMouseMove);
     map.on("mouseout", handleMouseOut);
     return () => {
+      triggerEvacRouteRef.current = null;
       routeController?.abort();
       canvasEl.style.cursor = prevCursor;
       map.off("click", handleClick);
@@ -1601,6 +2030,15 @@ export function MapLibreWorkspaceMap({
         aria-label={is3d ? "Kanvas peta 3D Jawa Barat. Seret untuk menggeser, klik kanan dan seret untuk memiringkan peta." : "Kanvas peta 2D Jawa Barat. Seret untuk menggeser peta."}
       />
 
+      {/* Subtle atmospheric sky rain curtain synced with simulation intensity (upper horizon only, pauses on simPaused). */}
+      {simAtmosphere.rainOpacity > 0 && !simPaused && (
+        <div
+          className="gis-rain-curtain pointer-events-none absolute inset-x-0 top-0 z-1 h-[46%] transition-opacity duration-300"
+          style={{ opacity: simAtmosphere.rainOpacity }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Screen-projected 3D route/evacuation guide overlay so active routes and pins never clip under 3D buildings. */}
       <svg
         className="pointer-events-none absolute inset-0 z-1 h-full w-full overflow-visible"
@@ -1610,7 +2048,7 @@ export function MapLibreWorkspaceMap({
           ref={routeCasingPathRef}
           fill="none"
           stroke="#ffffff"
-          strokeWidth={7}
+          strokeWidth={7.5}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeOpacity={0.94}
@@ -1619,9 +2057,27 @@ export function MapLibreWorkspaceMap({
           ref={routeStrokePathRef}
           fill="none"
           stroke="#15803d"
-          strokeWidth={3.5}
+          strokeWidth={3.6}
           strokeLinecap="round"
           strokeLinejoin="round"
+        />
+        <path
+          ref={routeFlowPathRef}
+          className="gis-route-flow-overlay"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeOpacity={0.74}
+        />
+        <circle
+          ref={routeOriginPulseRef}
+          r={8}
+          fill="none"
+          stroke="#15803d"
+          strokeWidth={2.2}
+          style={{ display: "none", opacity: 0 }}
         />
         <circle
           ref={routeOriginCircleRef}
@@ -1632,24 +2088,42 @@ export function MapLibreWorkspaceMap({
           style={{ display: "none" }}
         />
         <g ref={routeDestGroupRef} style={{ display: "none" }}>
+          <circle
+            ref={routeDestPulseRef}
+            r={9}
+            fill="none"
+            stroke="#15803d"
+            strokeWidth={2.2}
+            style={{ opacity: 0 }}
+          />
           <circle ref={routeDestCircleRef} r={7.5} fill="#15803d" stroke="#ffffff" strokeWidth={2.5} />
           <rect
             ref={routeDestPillRef}
-            y={-32}
-            height={20}
-            rx={6}
+            y={-34}
+            height={22}
+            rx={7}
             fill="#ffffff"
-            stroke="#d4d4d4"
+            stroke="#cbd5e1"
             strokeWidth={1}
           />
           <text
             ref={routeDestLabelRef}
-            y={-18}
+            y={-19}
             textAnchor="middle"
-            fill="#171717"
+            fill="#0f172a"
             fontSize={11}
             fontWeight={600}
           />
+        </g>
+        <g ref={userDotGroupRef} style={{ display: "none" }}>
+          <circle
+            className="gis-user-gps-pulse"
+            r={8.5}
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth={2.4}
+          />
+          <circle r={7} fill="#2563eb" stroke="#ffffff" strokeWidth={2.75} />
         </g>
       </svg>
 
@@ -1716,6 +2190,29 @@ export function MapLibreWorkspaceMap({
             </Button>
           </div>
 
+          {onLocateUser && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className={`gis-user-locate h-9 w-9 rounded-xl border p-1.5 dark:hover:bg-accent ${
+                userLocation
+                  ? "border-blue-300 bg-blue-50 text-[var(--gis-blue)]"
+                  : "border-neutral-200 bg-white"
+              }`}
+              aria-label="Gunakan lokasi aktual saya"
+              title="Lokasi saya"
+              disabled={locatingUser}
+              onClick={onLocateUser}
+            >
+              {locatingUser ? (
+                <IconLoader2 className="size-5 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconCurrentLocation className="size-5" aria-hidden="true" />
+              )}
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="ghost"
@@ -1733,7 +2230,7 @@ export function MapLibreWorkspaceMap({
               );
             }}
           >
-            <IconCurrentLocation className="size-5" aria-hidden="true" />
+            <IconMaximize className="size-5" aria-hidden="true" />
           </Button>
         </div>
 
@@ -1796,14 +2293,28 @@ export function MapLibreWorkspaceMap({
 
           <span className="mx-1.5 hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
 
-          <div className="inline-flex items-center gap-0.5" role="group" aria-label="Peta dasar">
+          <div ref={basemapGroupRef} className="relative inline-flex items-center gap-0.5" role="group" aria-label="Peta dasar">
+            {basemapPill && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-7 rounded-lg bg-[var(--gis-blue)] [transition:transform_200ms_var(--ease-out-strong),width_200ms_var(--ease-out-strong)] motion-reduce:[transition:none]"
+                style={{
+                  width: `${basemapPill.width}px`,
+                  transform: `translate3d(${basemapPill.left}px, 0, 0)`,
+                }}
+              />
+            )}
             {basemaps.map(({ id, label }) => (
               <button
                 key={id}
+                ref={(el) => {
+                  if (el) basemapBtnRefs.current.set(id, el);
+                  else basemapBtnRefs.current.delete(id);
+                }}
                 type="button"
                 aria-pressed={basemap === id}
                 onClick={() => setBasemap(id)}
-                className="h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-neutral-600 transition-colors hover:bg-accent dark:hover:bg-accent/50 hover:text-accent-foreground aria-pressed:bg-[var(--gis-blue)] aria-pressed:text-white aria-pressed:hover:bg-accent dark:aria-pressed:hover:bg-accent/50 aria-pressed:hover:text-accent-foreground"
+                className="relative z-1 h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-neutral-600 transition-colors hover:text-neutral-900 aria-pressed:text-white"
               >
                 {label}
               </button>

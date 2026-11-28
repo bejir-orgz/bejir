@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import type { Map as LeafletMap } from "leaflet";
+import { getEvacuationCategoryMeta } from "./category-icons";
+import { buildMapHoverCardElement } from "@/features/map/hover-tooltip";
 import type { EvacuationSite } from "./types";
 
 export function EvacuationLayer({ map, sites, enabled }: {
@@ -16,21 +18,26 @@ export function EvacuationLayer({ map, sites, enabled }: {
       const renderer = L.canvas({ padding: 0.25 }).addTo(map);
       const layer = L.layerGroup().addTo(map);
       for (const site of sites) {
-        const content = document.createElement("span");
-        content.textContent = `${site.name || "Lokasi tanpa nama"} · ${site.category || "Kategori tidak tersedia"}`;
+        const meta = getEvacuationCategoryMeta(site.category);
+        const content = buildMapHoverCardElement({
+          kind: "evacuation",
+          name: site.name || "Lokasi evakuasi tanpa nama",
+          rawCategory: site.category || meta.label,
+          hint: "Klik peta untuk rute terdekat",
+        });
         const marker = L.circleMarker([site.latitude, site.longitude], {
           renderer,
           radius: 6.5,
-          color: "#15803d",
-          weight: 2.2,
-          fillColor: "#ffffff",
+          color: "#ffffff",
+          weight: 2,
+          fillColor: meta.color,
           fillOpacity: 0.96,
-        }).bindTooltip(content);
+        }).bindTooltip(content, { className: "sibajawa-leaflet-tooltip", direction: "top", offset: [0, -8] });
         marker.on("mouseover", () => {
-          marker.setStyle({ radius: 8.5, fillColor: "#dcfce7", weight: 2.8 });
+          marker.setStyle({ radius: 8.5, weight: 2.5 });
         });
         marker.on("mouseout", () => {
-          marker.setStyle({ radius: 6.5, fillColor: "#ffffff", weight: 2.2 });
+          marker.setStyle({ radius: 6.5, weight: 2 });
         });
         marker.addTo(layer);
       }
