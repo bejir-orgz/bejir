@@ -5,6 +5,7 @@ import type { Map as LeafletMap } from "leaflet";
 import { isRegionSelected } from "../webgis/region-tree";
 import { landCoverColor } from "./land-cover-colors";
 import { classColors, classLabels } from "./aggregation";
+import { rainfallCoverageNote, RAINFALL_UNAVAILABLE } from "../rainfall/coverage";
 import type { ThematicCollection, ThematicProperties } from "./thematic-geometry";
 
 const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", dem: "Rata-rata elevasi", susceptibility: "Kelas kerawanan", "land-cover": "Tutupan lahan dominan" };
@@ -69,9 +70,11 @@ export function ThematicLayers({ map, layerIds, regionIds, onStatus }: {
             const value = id === "susceptibility" ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
               : id === "land-cover" ? row.landcover_dominan || "—"
                 : id === "dem" ? row.mean_elevasi_m == null ? "—" : row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " m"
-                  : row.mean_hujan_mm == null ? "—" : row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " mm";
+                  : row.mean_hujan_mm == null ? RAINFALL_UNAVAILABLE : row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " mm";
+            // Sebagian kecamatan hanya tertutup CHIRPS separuh; angkanya tampak sah, jadi harus diterangkan.
+            const coverage = id === "rainfall" ? rainfallCoverageNote(row.district_id) : null;
             const text = document.createElement("span");
-            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}. Periode spasial belum tersedia.`;
+            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}.${coverage ? " " + coverage : ""} Periode spasial belum tersedia.`;
             layer.bindTooltip(text, { sticky: true });
             if (layer instanceof L.Path) {
               layer.on("mouseover", () => {

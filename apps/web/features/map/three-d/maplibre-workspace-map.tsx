@@ -71,6 +71,7 @@ import {
   type SimulationStats,
   type TerrainPack,
 } from "@/features/simulation/terrain-pack";
+import { rainfallCoverageNote } from "@/features/rainfall/coverage";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const thematicLabels: Record<string, string> = {
@@ -1004,6 +1005,8 @@ export function MapLibreWorkspaceMap({
           districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
           metricLabel: thematicLabels[topLayerId],
           metricValue: thematicValueText(topLayerId, f.properties),
+          // Sebagian kecamatan hanya tertutup CHIRPS separuh; angkanya tampak sah tanpa ini.
+          metricNote: (topLayerId === "rainfall" && rainfallCoverageNote(f.properties.district_id)) || "",
         },
       }));
 
@@ -1965,6 +1968,7 @@ export function MapLibreWorkspaceMap({
           districtName: props.districtName,
           metricLabel: typeof props.metricLabel === "string" ? props.metricLabel : "Parameter",
           metricValue: typeof props.metricValue === "string" ? props.metricValue : "-",
+          metricNote: typeof props.metricNote === "string" && props.metricNote ? props.metricNote : undefined,
           swatchColor: typeof props.fillColor === "string" ? props.fillColor : undefined,
         });
       }
