@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import {
   IconBuildingSkyscraper,
   IconChevronDown,
+  IconCurrentLocation,
+  IconLoader2,
   IconMap,
   IconPlayerPause,
   IconPlayerPlay,
@@ -57,6 +59,8 @@ export function HydroSimulationPanel({
   stats,
   safeEvacNote,
   canZoom3d,
+  locatingUser = false,
+  onLocateForSimulation,
   onModeChange,
   onScopeChange,
   onParamsChange,
@@ -75,6 +79,8 @@ export function HydroSimulationPanel({
   stats: SimulationStats | null;
   safeEvacNote: string | null;
   canZoom3d: boolean;
+  locatingUser?: boolean;
+  onLocateForSimulation?: () => void;
   onModeChange: (mode: SimulationMode) => void;
   onScopeChange: (scope: SimulationScope) => void;
   onParamsChange: (patch: Partial<SimulationParams>) => void;
@@ -260,6 +266,23 @@ export function HydroSimulationPanel({
               />
             </PopoverContent>
           </Popover>
+          {onLocateForSimulation && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-center rounded-2xl"
+              disabled={locatingUser}
+              onClick={onLocateForSimulation}
+            >
+              {locatingUser ? (
+                <IconLoader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <IconCurrentLocation className="size-4 text-[var(--gis-blue)]" aria-hidden="true" />
+              )}
+              <span>{locatingUser ? "Mendeteksi lokasi aktual..." : "Gunakan Lokasi Saya"}</span>
+            </Button>
+          )}
         </div>
       </div>
 

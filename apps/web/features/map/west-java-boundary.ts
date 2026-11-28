@@ -1,5 +1,5 @@
 import type { Feature, MultiPolygon } from "geojson";
-import outline from "./west-java-outline.json";
+import outline from "./west-java-outline.json" with { type: "json" };
 
 export const westJavaBoundary: Feature<MultiPolygon> = {
   type: "Feature",

@@ -48,6 +48,9 @@ export const MAPLIBRE_IDS = {
   evacSitesSource: "sibajawa-evac-sites-source",
   evacSitesLayer: "sibajawa-evac-sites-layer",
   evacSitesIconsLayer: "sibajawa-evac-sites-icons",
+  userAccuracySource: "sibajawa-user-accuracy-source",
+  userAccuracyFillLayer: "sibajawa-user-accuracy-fill",
+  userAccuracyLineLayer: "sibajawa-user-accuracy-line",
 } as const;
 
 let sharedDemSource: InstanceType<typeof mlcontour.DemSource> | null = null;
