@@ -88,33 +88,56 @@ class RiverRepository:
     ) -> dict:
         segments = select(River.id, River.name, River.river_type)
         if location_filter is not None:
-            # Drive the spatial predicate from the few matching boundaries so
-            # the rivers GIST index is used. A correlated EXISTS ran the
-            # boundary test once per river (114k times) and timed out.
-            segments = (
-                segments
-                .join(
-                    District,
-                    func.ST_Intersects(
-                        River.geom,
+            # Tile the matching district polygons so each spatial predicate is
+            # small and the rivers GIST index stays selective. The same tiles
+            # are reused for every river; a regency name can match 30-40 large
+            # district polygons, which is slow without subdivision.
+            tiles = (
+                select(
+                    func.ST_Subdivide(
                         func.ST_Transform(District.geom, 3857),
-                    ),
+                        _BOUNDARY_TILE_VERTICES,
+                    ).label("tile")
                 )
                 .join(Regency, Regency.id == District.regency_id)
                 .where(location_filter)
+                .subquery()
+            )
+            segments = (
+                segments
+                .join(tiles, func.ST_Intersects(River.geom, tiles.c.tile))
                 .distinct()
             )
         scoped = segments.subquery()
-        total = db.scalar(select(func.count()).select_from(scoped)) or 0
-        groups = db.execute(
-            select(scoped.c.name, scoped.c.river_type, func.count().label("segment_count"))
+        # One spatial execution: the window total counts every scoped river
+        # before LIMIT, while the grouped rows provide the top eight samples.
+        statement = (
+            select(
+                scoped.c.name,
+                scoped.c.river_type,
+                func.count().label("segment_count"),
+                func.sum(func.count()).over().label("total"),
+            )
             .group_by(scoped.c.name, scoped.c.river_type)
-            .order_by(func.count().desc(), scoped.c.name.asc().nullslast(), scoped.c.river_type.asc().nullslast())
+            .order_by(
+                func.count().desc(),
+                scoped.c.name.asc().nullslast(),
+                scoped.c.river_type.asc().nullslast(),
+            )
             .limit(8)
-        ).mappings().all()
+        )
+        rows = db.execute(statement).mappings().all()
+        total = int(rows[0]["total"]) if rows else 0
         return {
             "segment_count": total,
-            "top_name_type_groups": [dict(row) for row in groups],
+            "top_name_type_groups": [
+                {
+                    "name": row["name"],
+                    "river_type": row["river_type"],
+                    "segment_count": row["segment_count"],
+                }
+                for row in rows
+            ],
             "groups_limit": 8,
         }
 

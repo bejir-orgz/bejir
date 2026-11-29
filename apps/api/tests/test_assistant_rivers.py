@@ -22,6 +22,7 @@ def river_db():
         # Test spatial membership and SQL scoping without requiring a local PostGIS server.
         raw = connection.connection.driver_connection
         raw.create_function("ST_Transform", 2, lambda geometry, srid: geometry)
+        raw.create_function("ST_Subdivide", 2, lambda geometry, maxvertices: geometry)
         raw.create_function("ST_Intersects", 2, lambda river, district: district in river.split(",") if river and district else False)
         connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS core")
         connection.exec_driver_sql("CREATE TABLE core.regency (id INTEGER PRIMARY KEY, name TEXT)")
@@ -52,14 +53,15 @@ def test_river_context_scope_and_cross_boundary_deduplication(river_db, question
     assert result["scope"]["coverage"] == coverage
     assert all("geom" not in group for group in result["top_name_type_groups"])
     queries = river_db.info["queries"]
-    assert len(queries) == 3  # location names, count, bounded groups
+    assert len(queries) == 2  # location names, one scoped aggregate query
     assert not any("ST_As" in query for query in queries)
     if coverage == "mentioned_regions":
-        # The boundary filter must drive a semi-join (index-friendly), not a
-        # correlated EXISTS executed once per river.
-        assert "JOIN core.districts" in queries[1]
+        # District polygons are subdivided and the total is taken from the same
+        # grouped query via a window function (no second spatial execution).
+        assert "ST_Subdivide" in queries[1]
         assert "DISTINCT" in queries[1]
-        assert "ST_Intersects(core.rivers.geom, ST_Transform(core.districts.geom" in queries[1]
+        assert "ST_Intersects(core.rivers.geom, " in queries[1]
+        assert "OVER" in queries[1].upper()
     if count == 2:
         assert any(group["name"] is None for group in result["top_name_type_groups"])
 
