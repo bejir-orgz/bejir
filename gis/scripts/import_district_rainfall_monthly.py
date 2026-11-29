@@ -8,14 +8,16 @@ Mendukung dua format CSV:
    sehingga diimpor sebagai klimatologi dengan year = NULL.
 
 2. Panjang (hujan_bulanan_kecamatan.csv): kolom code_kec, tahun, bulan,
-   n_piksel_hujan, hujan_mm. Setiap baris menyimpan tahun aslinya.
+   n_piksel, hujan_mm. Setiap baris menyimpan tahun aslinya.
 
-Nilai kosong, "nan", "none", atau "null" menjadi SQL NULL, BUKAN 0. Itu wajib
-untuk 7 kecamatan Bekasi yang tidak punya cakupan CHIRPS.
+Nilai kosong, "nan", "none", atau "null" menjadi SQL NULL, BUKAN 0. Aturan ini
+tetap berlaku untuk celah di level desa; jangan ubah NULL menjadi 0.
 
-Kolom n_piksel_hujan pada CSV adalah jumlah piksel di bawah mask hujan, BUKAN
-total piksel kecamatan. Importer menyimpannya ke n_piksel_hujan dan mengisi
-n_piksel dari core.district_hazard_statistics (statistik_kecamatan.csv).
+`n_piksel` adalah total piksel kecamatan, sama dengan nilai di
+statistik_kecamatan.csv, dan dipakai sebagai bobot agregasi hujan. Kolom lama
+n_piksel_hujan sudah dihapus; importer mengabaikannya dan memakai n_piksel
+(fallback ke core.district_hazard_statistics.n_piksel bila CSV tidak
+menyediakan n_piksel).
 
 Contoh pemakaian:
 
@@ -135,7 +137,7 @@ def read_rows(path: str, year: int | None) -> tuple[list[tuple], int, int]:
             if not code:
                 raise SystemExit(f"Baris tanpa code_kec: {raw!r}")
 
-            n_piksel = parse_int(raw.get("n_piksel_hujan"))
+            n_piksel = parse_int(raw.get("n_piksel"))
 
             if is_long:
                 row_year = parse_int(raw.get("tahun"))
@@ -219,11 +221,10 @@ def main() -> int:
                 district_ids[code],
                 row_year,
                 month,
-                district_pixels[code],
-                n_piksel_hujan,
+                n_piksel if n_piksel is not None else district_pixels[code],
                 hujan,
             )
-            for code, row_year, month, n_piksel_hujan, hujan in rows
+            for code, row_year, month, n_piksel, hujan in rows
             if code in district_ids
         ]
 
@@ -235,10 +236,12 @@ def main() -> int:
             cursor.executemany(
                 """
                 INSERT INTO core.district_rainfall_monthly
-                    (district_id, year, month, n_piksel, n_piksel_hujan,
-                     hujan_mm)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                ON CONFLICT DO NOTHING
+                    (district_id, year, month, n_piksel, hujan_mm)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (district_id, (COALESCE(year, -1)), month)
+                DO UPDATE SET
+                    n_piksel = EXCLUDED.n_piksel,
+                    hujan_mm = EXCLUDED.hujan_mm
                 """,
                 prepared,
             )

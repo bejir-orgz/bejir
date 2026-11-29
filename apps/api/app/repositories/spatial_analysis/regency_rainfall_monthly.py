@@ -26,9 +26,9 @@ class RegencyRainfallMonthlyRepository:
 
         weight = (
             DistrictRainfallMonthly.hujan_mm
-            * DistrictRainfallMonthly.n_piksel_hujan
+            * DistrictRainfallMonthly.n_piksel
         )
-        total_weight = func.sum(DistrictRainfallMonthly.n_piksel_hujan)
+        total_weight = func.sum(DistrictRainfallMonthly.n_piksel)
 
         statement = (
             select(

@@ -22,19 +22,12 @@ class DistrictRainfallMonthly(Base):
 
     month: Mapped[int] = mapped_column(Integer, nullable=False)
 
-    # Total pixels of the district (statistik_kecamatan.csv), not the CHIRPS
-    # rain-mask count.
+    # Total pixels of the district (same value as statistik_kecamatan.csv).
+    # Used to weight rainfall aggregation.
     n_piksel: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    # Pixels with a valid CHIRPS value. 0 for districts without coverage;
-    # used only to weight rainfall aggregation.
-    n_piksel_hujan: Mapped[int | None] = mapped_column(
-        Integer,
-        nullable=True,
-    )
-
-    # NULL marks a district without CHIRPS coverage (e.g. 7 districts in
-    # Bekasi). It must never be coerced to 0 by the API.
+    # NULL marks a district without CHIRPS coverage. It must never be coerced
+    # to 0 by the API; village-level gaps can still occur.
     hujan_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     district = relationship("District")
