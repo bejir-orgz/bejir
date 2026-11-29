@@ -62,8 +62,10 @@ class RiverRepository:
             ), lines AS (
                 SELECT r.id, r.name, r.river_type,
                        ST_AsMVTGeom(
-                           CASE WHEN :scoped THEN ST_CollectionExtract(ST_Intersection(r.geom, scope.geom), 2)
-                                ELSE r.geom END,
+                           CASE WHEN :scoped
+                                THEN ST_CollectionExtract(
+                                    ST_Intersection(ST_Force2D(r.geom), scope.geom), 2)
+                                ELSE ST_Force2D(r.geom) END,
                            tile.envelope, 4096, 64
                        ) AS geom
                 FROM tile CROSS JOIN scope
@@ -71,7 +73,8 @@ class RiverRepository:
                 WHERE NOT :scoped OR ST_Intersects(r.geom, scope.geom)
             )
             SELECT ST_AsMVT(lines, 'rivers', 4096, 'geom', 'id')
-            FROM lines WHERE geom IS NOT NULL AND ST_Dimension(geom) = 1
+            FROM lines
+            WHERE geom IS NOT NULL AND NOT ST_IsEmpty(geom) AND ST_Dimension(geom) = 1
         """)
         tile = db.scalar(statement, {
             "z": z, "x": x, "y": y, "regency_ids": regency_ids,

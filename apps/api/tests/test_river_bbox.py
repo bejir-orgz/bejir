@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.main import app
+from app.services.geography import RiverService
 
 GEOJSON = '{"type":"LineString","coordinates":[[106.8,-6.6],[106.9,-6.7]]}'
 
@@ -164,6 +165,26 @@ def test_river_regency_and_district_filters_use_real_boundary(river_db):
             assert "core.districts" in statements
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["3/1/1.mvt", "15/1/1.mvt", "11/2048/1.mvt", "11/1/2048.mvt"],
+)
+def test_river_tile_rejects_out_of_range_coordinates(path):
+    with TestClient(app) as client:
+        assert client.get("/api/v1/rivers/tiles/" + path).status_code == 422
+
+
+def test_river_tile_returns_mvt_content_type(monkeypatch):
+    monkeypatch.setattr(
+        RiverService, "get_tile", staticmethod(lambda *args, **kwargs: b"mvt")
+    )
+    with TestClient(app) as client:
+        response = client.get("/api/v1/rivers/tiles/11/1636/1063.mvt")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/vnd.mapbox-vector-tile"
+        assert response.content == b"mvt"
 
 
 def test_river_regency_summary_returns_counts_without_geometry(river_db):
