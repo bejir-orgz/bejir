@@ -1,4 +1,5 @@
 import { getEvacuationCategoryMeta } from "@/features/evacuation/category-icons";
+import { landCoverTagStyle } from "@/features/geography/land-cover-colors";
 
 export type HoverCardPayload =
   | {
@@ -17,8 +18,24 @@ export type HoverCardPayload =
       districtName: string;
       metricLabel: string;
       metricValue: string;
+      metricLayer?: string;
       swatchColor?: string;
     };
+
+export function thematicTooltipValue(value: string, layer?: string, fillColor?: string): Node {
+  let style;
+  if (value !== "-" && value !== "—") {
+    if (layer === "land-cover") style = landCoverTagStyle(value);
+    if (layer === "susceptibility" && fillColor) style = { backgroundColor: fillColor, color: "#111111" };
+  }
+  if (!style) return document.createTextNode(value);
+
+  const tag = document.createElement("span");
+  tag.className = "sibajawa-hover-metric-tag";
+  Object.assign(tag.style, style);
+  tag.textContent = value;
+  return tag;
+}
 
 /** Builds a clean, XSS-safe structured hover card DOM node for MapLibre Popup and Leaflet Tooltip. */
 export function buildMapHoverCardElement(payload: HoverCardPayload): HTMLDivElement {
@@ -77,7 +94,7 @@ export function buildMapHoverCardElement(payload: HoverCardPayload): HTMLDivElem
     badgeText.textContent = "Kecamatan";
 
     title.textContent = payload.districtName;
-    sub.textContent = `${payload.metricLabel}: ${payload.metricValue}`;
+    sub.append(`${payload.metricLabel}: `, thematicTooltipValue(payload.metricValue, payload.metricLayer, payload.swatchColor));
   }
 
   badge.appendChild(dot);

@@ -6,6 +6,7 @@ import { isRegionSelected } from "../webgis/region-tree";
 import { landCoverColor } from "./land-cover-colors";
 import { classColors, classLabels } from "./aggregation";
 import { rainfallText, rainfallValue } from "../rainfall/coverage";
+import { thematicTooltipValue } from "../map/hover-tooltip";
 import type { ThematicCollection, ThematicProperties } from "./thematic-geometry";
 
 const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", dem: "Rata-rata elevasi", susceptibility: "Kelas kerawanan", "land-cover": "Tutupan lahan dominan" };
@@ -72,7 +73,11 @@ export function ThematicLayers({ map, layerIds, regionIds, onStatus }: {
                   // Hujan punya rongga cakupan CHIRPS, jadi angkanya lewat satu tempat yang tahu soal itu.
                   : rainfallText(row.district_id, row.mean_hujan_mm, "mm");
             const text = document.createElement("span");
-            text.textContent = `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: ${value}. Periode spasial belum tersedia.`;
+            text.append(
+              `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: `,
+              thematicTooltipValue(value, id, color(id, row, range)),
+              ". Periode spasial belum tersedia.",
+            );
             layer.bindTooltip(text, { sticky: true });
             if (layer instanceof L.Path) {
               layer.on("mouseover", () => {

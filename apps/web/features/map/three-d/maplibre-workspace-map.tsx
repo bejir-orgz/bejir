@@ -1001,6 +1001,7 @@ export function MapLibreWorkspaceMap({
         properties: {
           fillColor: thematicFillColor(topLayerId, f.properties, range),
           districtName: `Kecamatan ${f.properties.district_name || f.properties.district_id}`,
+          metricLayer: topLayerId,
           metricLabel: thematicLabels[topLayerId],
           metricValue: thematicValueText(topLayerId, f.properties),
         },
@@ -1962,6 +1963,7 @@ export function MapLibreWorkspaceMap({
         card = buildMapHoverCardElement({
           kind: "district",
           districtName: props.districtName,
+          metricLayer: typeof props.metricLayer === "string" ? props.metricLayer : undefined,
           metricLabel: typeof props.metricLabel === "string" ? props.metricLabel : "Parameter",
           metricValue: typeof props.metricValue === "string" ? props.metricValue : "-",
           swatchColor: typeof props.fillColor === "string" ? props.fillColor : undefined,
@@ -2138,7 +2140,11 @@ export function MapLibreWorkspaceMap({
       </svg>
 
       <div className="gis-map-settings pointer-events-none absolute right-4 bottom-4 left-4 z-2 flex items-end justify-between gap-2 max-sm:flex-wrap [transition:right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]">
-        <div className="min-w-0 empty:hidden max-sm:basis-full">
+        <div className="flex min-w-0 items-end gap-2 max-sm:basis-full">
+          <div
+            ref={metadataRef}
+            className="pointer-events-auto min-w-0 max-w-[35vw] shrink-0 text-xs wrap-anywhere [&_.maplibregl-ctrl]:m-0! [&_.maplibregl-compact-show]:pr-2! [&_.maplibregl-compact-show]:pl-7! [&_.maplibregl-ctrl-attrib-button]:right-auto! [&_.maplibregl-ctrl-attrib-button]:left-0!"
+          />
           {dataStatus || !mapReady ? (
             <div className="gis-map-status pointer-events-auto flex min-h-9 w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-800" role="status">
               {dataStatus?.message ?? "Memuat peta 3D Jawa Barat..."}
@@ -2264,7 +2270,6 @@ export function MapLibreWorkspaceMap({
         </div>
 
         <div className="ml-auto flex min-w-0 items-end gap-2">
-        <div ref={metadataRef} className="pointer-events-auto min-w-0 max-w-[35vw] text-xs wrap-anywhere [&_.maplibregl-ctrl]:m-0! [&_.maplibregl-ctrl-attrib]:min-h-9 [&_.maplibregl-ctrl-attrib]:content-center [&_.maplibregl-ctrl-attrib]:bg-white [&_.maplibregl-ctrl-attrib]:rounded-xl" />
         <div
           data-sim-open={simulationOpen}
           className={`gis-3d-switcher pointer-events-auto inline-flex shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 ${

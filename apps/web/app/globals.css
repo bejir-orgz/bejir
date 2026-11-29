@@ -227,6 +227,13 @@ html { scroll-behavior: smooth; }
   font-variant-numeric: tabular-nums;
 }
 
+.sibajawa-hover-metric-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
 @keyframes gisRainFall {
   from { background-position: 0 0, 22px -18px; }
   to { background-position: -32px 128px, -10px 110px; }

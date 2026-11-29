@@ -165,7 +165,8 @@ export function InteractiveMap({
       />
       {readyMap ? children?.(readyMap) : null}
 
-      <div className="gis-map-status pointer-events-none absolute bottom-4 left-4 right-4 z-1 flex items-end pr-32">
+      <div className="gis-map-status pointer-events-none absolute bottom-4 left-4 right-4 z-1 flex items-end gap-2 pr-32">
+      <a href="https://www.openstreetmap.org/copyright" className="pointer-events-auto flex min-h-9 shrink-0 items-center rounded-xl border border-neutral-200 bg-white px-2 text-[11px] text-neutral-800" aria-label="Metadata peta OpenStreetMap">© OpenStreetMap</a>
       {dataStatus || status !== "ready" ? (
         <div
           className="pointer-events-auto flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-800"
@@ -261,7 +262,6 @@ export function InteractiveMap({
             Coba lagi Terrain / Satelit
           </Button>
         ) : null}
-        <a href="https://www.openstreetmap.org/copyright" className="pointer-events-auto flex min-h-9 shrink-0 items-center rounded-xl border border-neutral-200 bg-white px-2 text-[11px] text-neutral-800" aria-label="Metadata peta OpenStreetMap">© OpenStreetMap</a>
       </div>
     </section>
   );

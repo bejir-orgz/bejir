@@ -14,9 +14,9 @@ export const EVACUATION_CATEGORY_META: Record<EvacuationCategoryId, EvacuationCa
   kesehatan: {
     id: "kesehatan",
     label: "Kesehatan",
-    color: "#0d9488",
-    softBg: "#f0fdfa",
-    softBorder: "#99f6e4",
+    color: "#dc2626",
+    softBg: "#fef2f2",
+    softBorder: "#fecaca",
     iconImageId: "evac-icon-kesehatan",
   },
   pendidikan: {
