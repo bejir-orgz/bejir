@@ -149,6 +149,38 @@ html { scroll-behavior: smooth; }
   animation: gisUserGpsPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+.gis-popover {
+  transform: translateY(0);
+  transition:
+    transform var(--gis-slide-duration) var(--gis-slide-easing),
+    opacity 160ms ease,
+    visibility var(--gis-slide-duration);
+}
+
+.gis-popover[data-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@starting-style {
+  .gis-popover[data-hidden="false"] {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Only the incoming popover animates when switching directly between tools. */
+.gis-layout:has(.gis-popover[data-hidden="false"]) .gis-popover[data-hidden="true"] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gis-popover {
+    transition: none;
+  }
+}
+
 @keyframes gisPopupEnter {
   from { opacity: 0; transform: translateY(4px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }

@@ -11,6 +11,7 @@ import {
   IconRoute,
 } from "@tabler/icons-react";
 import { useReducedMotion } from "framer-motion";
+import { RadioGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -151,7 +152,7 @@ export function HydroSimulationPanel({
       data-hidden={!open}
       aria-hidden={!open}
       inert={!open}
-      className={`gis-sim-panel @container absolute z-4 flex flex-col overflow-hidden rounded-2xl border border-border bg-card py-4 pr-4 text-card-foreground [--sb-size:5px] [--sb-thumb-color:#8EC5FF] [transform:translateY(0)] [transition:transform_var(--gis-slide-duration)_var(--gis-slide-easing),opacity_160ms_ease,visibility_var(--gis-slide-duration)] [&[data-hidden=true]]:invisible [&[data-hidden=true]]:opacity-0 starting:[&[data-hidden=false]]:opacity-0 [&[data-hidden=true]]:[transform:translateY(-4px)] starting:[&[data-hidden=false]]:[transform:translateY(-4px)] motion-reduce:[transition:none] min-[1000px]:top-18 min-[1000px]:left-4 min-[1000px]:w-[min(392px,calc(100vw-32px))] min-[1000px]:max-h-[calc(100%-134px)] max-[999.01px]:inset-x-3 max-[999.01px]:bottom-3 max-[999.01px]:mx-auto max-[999.01px]:max-h-[68dvh] max-[999.01px]:max-w-[580px] ${
+      className={`gis-sim-panel gis-popover @container absolute z-2 flex flex-col overflow-hidden rounded-2xl border border-border bg-card py-4 pr-4 text-card-foreground [--sb-size:5px] [--sb-thumb-color:#8EC5FF] min-[1000px]:top-18 min-[1000px]:left-4 min-[1000px]:w-[min(392px,calc(100vw-32px))] min-[1000px]:max-h-[calc(100%-134px)] max-[999.01px]:inset-x-3 max-[999.01px]:bottom-3 max-[999.01px]:mx-auto max-[999.01px]:max-h-[68dvh] max-[999.01px]:max-w-[580px] ${
         regionMenuOpen && !selectedRegion ? "min-[1000px]:h-[calc(100%-134px)] max-[999.01px]:h-[68dvh]" : ""
       }`}
     >
@@ -200,31 +201,30 @@ export function HydroSimulationPanel({
 
       <div className="flex flex-col gap-3">
         <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-sm font-medium text-blue-500">Jenis simulasi</legend>
-          <div className="relative grid grid-cols-2 gap-1 rounded-2xl border border-blue-200 bg-blue-50 p-1">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-xl bg-primary [transition:transform_200ms_var(--ease-out-strong)] motion-reduce:[transition:none]"
-              style={{ transform: mode === "landslide" ? "translate3d(calc(100% + 4px), 0, 0)" : "translate3d(0, 0, 0)" }}
-            />
+          <legend id="gis-sim-kind" className="mb-1.5 text-sm font-medium text-blue-500">Jenis simulasi</legend>
+          <RadioGroup.Root
+            aria-labelledby="gis-sim-kind"
+            orientation="horizontal"
+            loop
+            value={mode}
+            onValueChange={(value) => {
+              if (value !== mode && (value === "flood" || value === "landslide")) onModeChange(value);
+            }}
+            className="grid h-[50px] grid-cols-2 gap-2 rounded-2xl border border-blue-500 bg-blue-100 p-2"
+          >
             {scenarioOptions.map(({ value, label }) => (
-              <Button
+              <RadioGroup.Item
                 key={value}
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={`relative z-1 rounded-xl transition-colors ${
-                  mode === value
-                    ? "text-primary-foreground hover:bg-transparent hover:text-primary-foreground"
-                    : "text-neutral-700 hover:bg-white/60 hover:text-neutral-900"
-                }`}
-                aria-pressed={mode === value}
-                onClick={() => onModeChange(value)}
+                value={value}
+                onFocus={() => {
+                  if (value !== mode) onModeChange(value);
+                }}
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-transparent p-2 text-xs leading-4 font-semibold text-neutral-500 transition-colors hover:text-neutral-700 data-[state=checked]:bg-blue-500 data-[state=checked]:text-white motion-reduce:transition-none"
               >
                 {label}
-              </Button>
+              </RadioGroup.Item>
             ))}
-          </div>
+          </RadioGroup.Root>
         </fieldset>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-blue-500">Wilayah simulasi</span>
