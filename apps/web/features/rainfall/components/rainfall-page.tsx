@@ -8,6 +8,7 @@ import { useRegionSelection, useRegionalFilters } from "@/features/regions/regio
 import { WebgisHeader } from "@/components/layout/webgis-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DataSources } from "@/components/shared/data-sources";
 import { YearFilterButton } from "@/components/ui/year-filter-button";
 import { emptyRainfallFilters } from "../filter";
 import { rainfallQuery } from "../query";
@@ -49,6 +50,7 @@ export function RainfallPage({ data }: { data: RainfallView }) {
         <RainfallFiltersBar monthlyAvailable={view.monthlyAvailable} filters={filters} regions={data.regions} classificationOptions={view.classificationOptions} year={tableYear} years={data.years} onYearChange={changeTableYear} onChange={setFilters} />
         <RainfallTable rows={rows} error={view.rows.length ? undefined : view.error} />
       </Card>
+      <DataSources />
     </main>
   </div>;
 }

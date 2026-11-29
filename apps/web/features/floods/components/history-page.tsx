@@ -8,6 +8,7 @@ import { useRegionSelection, useRegionalFilters } from "@/features/regions/regio
 import { WebgisHeader } from "@/components/layout/webgis-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DataSources } from "@/components/shared/data-sources";
 import { YearFilterButton } from "@/components/ui/year-filter-button";
 import { emptyHistoryFilters, filterHistoryRows } from "../history";
 import type { FloodHistoryData, HistoryFilters } from "../types";
@@ -64,6 +65,7 @@ export function HistoryPage({ data }: { data: FloodHistoryData }) {
         <HistoryFiltersBar districtRows={data.rows} year={tableYear} years={data.years} onYearChange={(value) => { setTableYear(value); setFilters((current) => ({ ...current, from: "", to: "" })); }} filters={filters} regions={data.regions} onChange={setFilters} />
         <HistoryTable rows={rows} error={error || undefined} loading={loading} />
       </Card>
+      <DataSources />
     </main>
   </div>;
 }

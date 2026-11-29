@@ -8,6 +8,7 @@ import { useRegionSelection, useRegionalFilters } from "@/features/regions/regio
 import { WebgisHeader } from "@/components/layout/webgis-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DataSources } from "@/components/shared/data-sources";
 import { YearFilterButton } from "@/components/ui/year-filter-button";
 import { emptyAnalysisFilters, filterAnalysisRows } from "../analysis-filter";
 import type { AnalysisData, AnalysisFilters } from "../analysis-types";
@@ -83,6 +84,7 @@ export function AnalysisPage({ data }: { data: AnalysisData }) {
         <AnalysisFiltersBar filters={filters} regions={data.regions} classes={data.classes} onChange={setFilters} />
         <AnalysisTable rows={rows} />
       </Card>
+      <DataSources />
     </main>
   </div>;
 }
