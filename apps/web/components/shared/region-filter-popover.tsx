@@ -5,7 +5,7 @@ import { IconFilter2, IconMap } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { RegionFilter } from "@/components/ui/region-filter"
-import { createRegionFilterTree, westJavaFilterId, type DistrictFilterRow } from "@/features/webgis/region-tree"
+import { createRegionFilterTree, hasVillageSelection, westJavaFilterId, type DistrictFilterRow } from "@/features/webgis/region-tree"
 import { useRegionSelection } from "@/features/regions/region-selection"
 import type { RegionNode } from "@/features/webgis/types"
 
@@ -24,11 +24,21 @@ export function RegionFilterPopover({ regions, districtRows, value, onChange, ic
   onChange: (ids: string[]) => void
   iconOnly?: boolean
 }) {
-  const { tree } = useRegionSelection()
+  const { tree, villageBranches, loadDistrictChildren, getVillageName } = useRegionSelection()
   const fallback = useMemo(() => createRegionFilterTree(regions, districtRows), [regions, districtRows])
   const nodes = tree.length ? tree : fallback
   const selected = value.filter((id) => !id.startsWith("!"))
-  const name = (id: string) => findName(nodes, id) ?? (id.includes("/village:") ? "Kelurahan/desa terpilih" : "Daerah terpilih")
+  const name = (id: string) => {
+    const villageStart = id.lastIndexOf("/village:")
+    if (villageStart < 0) return findName(nodes, id) ?? "Daerah terpilih"
+    const districtId = id.slice(0, villageStart)
+    const villageName = getVillageName(id)
+    if (villageName) return villageName
+    const branch = villageBranches[districtId]
+    if (branch === undefined) return "Memuat nama wilayah…"
+    const districtName = findName(nodes, districtId)
+    return districtName ? `Wilayah di ${districtName}` : "Nama wilayah belum tersedia"
+  }
   const label = selected.length === 1 ? name(selected[0]) : selected.length ? `${selected.length} daerah` : "Daerah"
 
   const headerLabel = value.length ? selected.map(name).join(", ") || "Jawa Barat" : "Jawa Barat"
@@ -51,6 +61,9 @@ export function RegionFilterPopover({ regions, districtRows, value, onChange, ic
         <PopoverContent align="start" collisionPadding={16} className="w-[497px] max-w-[calc(100vw_-_32px)] rounded-2xl border-0 bg-transparent p-0">
           <RegionFilter
             regions={nodes}
+            branches={villageBranches}
+            loadDistrictChildren={loadDistrictChildren}
+            description={hasVillageSelection(value) ? "Hasil memakai data wilayah induk sesuai tingkat data yang tersedia." : undefined}
             value={value}
             onValueChange={onChange}
             defaultExpandedIds={[westJavaFilterId]}

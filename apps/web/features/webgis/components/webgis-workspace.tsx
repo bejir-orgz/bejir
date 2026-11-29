@@ -33,6 +33,7 @@ import { MapSimulationLayer, type SelectedSimRegion } from "@/features/simulatio
 import type { SimulationMode, SimulationParams, SimulationScope, SimulationStats } from "@/features/simulation/terrain-pack";
 import type { WorkspaceFilters, WorkspaceProps } from "../types";
 import { RegionSidebar } from "./region-sidebar";
+import { OverviewLocation } from "./overview-location";
 import { OverviewPanel } from "./overview-panel";
 import { LegendSidebar } from "./legend-sidebar";
 import { TimelineSidebar } from "./timeline-sidebar";
@@ -143,6 +144,8 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const overviewPanel = useRef<HTMLDivElement>(null);
   const leftOpen = !simulationOpen && panels.left !== null;
   const overviewOpen = panels.overview && (!narrow || !leftOpen);
+  const regionsOpen = leftOpen && panels.left === "regions";
+  const returnToOverview = narrow && regionsOpen && panels.overview;
   const overview = useOverview(data.overview, { ...filters, regionIds: dataRegionIds }, overviewOpen);
   const OverviewIcon = overviewOpen ? IconLayoutNavbarCollapseFilled : IconLayoutNavbarCollapse;
 
@@ -170,6 +173,11 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
     if (panels.left !== panel) setSimulationOpen(false);
     setLayersOpen(false);
     dispatch({ type: "toggle-left", panel, narrow });
+  }
+
+  function finishOverviewRegionSelection() {
+    dispatch({ type: "show-overview" });
+    requestAnimationFrame(() => lastTrigger.current?.focus());
   }
 
   function toggleSimulation(trigger: HTMLButtonElement) {
@@ -292,6 +300,10 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           if (layersOpen) {
             setLayersOpen(false);
             event.currentTarget.querySelector<HTMLButtonElement>('[aria-controls="gis-layers-panel"]')?.focus();
+            return;
+          }
+          if (returnToOverview) {
+            finishOverviewRegionSelection();
             return;
           }
           dispatch({ type: "close-all" });
@@ -483,7 +495,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           </div>
         </div>
         <div className="gis-left-panels pointer-events-none absolute inset-x-4 top-18 bottom-[62px] z-2 [&_.gis-left]:pointer-events-auto [&_.gis-left]:rounded-2xl [&_.gis-left]:border [&_.gis-left]:border-border">
-          <RegionSidebar onWidthChange={setSidebarWidth} hidden={simulationOpen || panels.left !== "regions"} filters={filters} onChange={updateFilters} />
+          <RegionSidebar onWidthChange={setSidebarWidth} hidden={!regionsOpen} filters={filters} onChange={updateFilters} onDone={returnToOverview ? finishOverviewRegionSelection : undefined} />
           <TimelineSidebar year={data.year} hidden={simulationOpen || panels.left !== "timeline"} filters={filters} onChange={updateFilters} />
           <LegendSidebar layers={data.layers} hidden={simulationOpen || panels.left !== "legends"} />
         </div>
@@ -502,6 +514,17 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           <Tabs defaultValue="overview" className="gis-tabs gap-4" onValueChange={(value) => { if (value === "ai") setAiOpened(true); overviewPanel.current?.scrollTo({ top: 0 }); }}>
             <OverviewButton className="gis-panel-tabs relative before:content-[''] before:absolute before:inset-x-0 before:top-[calc(-16px_-_1px)] before:h-4 before:bg-white before:pointer-events-none after:content-[''] after:absolute after:inset-x-0 after:top-[calc(100%_+_1px)] after:h-4 after:bg-white after:pointer-events-none" />
             <TabsContent value="overview" className="flex flex-col gap-4">
+              <OverviewLocation expanded={regionsOpen} onClick={(event) => {
+                lastTrigger.current = event.currentTarget;
+                if (regionsOpen) {
+                  dispatch({ type: "toggle-left", panel: "regions", narrow });
+                } else {
+                  setSimulationOpen(false);
+                  if (narrow) setLayersOpen(false);
+                  dispatch({ type: "open-left", panel: "regions", narrow, keepOverview: true });
+                  requestAnimationFrame(() => document.getElementById("gis-regions-panel")?.focus());
+                }
+              }} />
               <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-blue-500 bg-transparent px-3 py-1.5 text-xs text-blue-500" aria-label="Keterangan waktu aktif">
                 <Button
                   type="button"

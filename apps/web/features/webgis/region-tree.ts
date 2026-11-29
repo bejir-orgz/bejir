@@ -85,3 +85,13 @@ export function matchesRegionFilter(ids: readonly string[], region: string, dist
 
 export const hasDistrictSelection = (ids: readonly string[]) => ids.some((id) => id.includes("/district:"));
 export const hasVillageSelection = (ids: readonly string[]) => ids.some((id) => id.includes("/village:"));
+
+/** Roll up positive descendant choices without excluding a whole parent for one excluded child. */
+export function regionIdsAtLevel(ids: readonly string[], level: "regency" | "district"): string[] {
+  const child = level === "regency" ? "/district:" : "/village:";
+  return [...new Set(ids.flatMap((id) => {
+    const index = id.indexOf(child);
+    if (index < 0) return [id];
+    return id.startsWith("!") ? [] : [id.slice(0, index)];
+  }))];
+}

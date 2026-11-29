@@ -1,14 +1,12 @@
-import { hasDistrictSelection, matchesRegionFilter } from "./region-tree";
+import { hasDistrictSelection, matchesRegionFilter, regionIdsAtLevel } from "./region-tree";
 import { classLabels, dominantClass } from "../geography/aggregation";
 import type { AnalysisFilters, AnalysisRow } from "./analysis-types";
 
 export const emptyAnalysisFilters: AnalysisFilters = { query: "", regionIds: [], susceptibility: [] };
 
-const districtLevelIds = (ids: readonly string[]) => ids.map((id) => id.replace(/\/village:.*$/, ""));
-
 export function filterAnalysisRows(rows: readonly AnalysisRow[], year: number, filters: AnalysisFilters) {
   const query = filters.query.trim().toLocaleLowerCase("id-ID");
-  const regionIds = districtLevelIds(filters.regionIds);
+  const regionIds = regionIdsAtLevel(filters.regionIds, "district");
   const byDistrict = hasDistrictSelection(regionIds);
 
   const toDistrictRows = (row: AnalysisRow, districts: NonNullable<AnalysisRow["districts"]>): AnalysisRow[] =>

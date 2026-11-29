@@ -20,8 +20,6 @@ function findRegionName(nodes: readonly RegionNode[], id: string): string | null
   return null;
 }
 
-const villageLabels = new Map<string, string>();
-
 function formatMatchTitle(region: RegionSearchMatch): string {
   if (region.parents.length === 1) {
     return `Kecamatan ${region.name.replace(/^(?:Kecamatan|Kec\.?)\s+/i, "")}`;
@@ -32,24 +30,24 @@ function formatMatchTitle(region: RegionSearchMatch): string {
   return region.name;
 }
 
-function selectedRegionLabel(regionIds: readonly string[], tree: readonly RegionNode[]): string {
+function selectedRegionLabel(regionIds: readonly string[], tree: readonly RegionNode[], getVillageName: (id: string) => string | undefined): string {
   const positive = regionIds.filter((id) => !id.startsWith("!") && id !== westJavaFilterId);
   if (positive.length !== 1) return "";
   const id = positive[0];
   const villageIdx = id.lastIndexOf("/village:");
   if (villageIdx >= 0) {
-    return villageLabels.get(id.slice(villageIdx + 9)) ?? findRegionName(tree, id.slice(0, villageIdx)) ?? "";
+    return getVillageName(id) ?? findRegionName(tree, id.slice(0, villageIdx)) ?? "";
   }
   return findRegionName(tree, id) ?? "";
 }
 
 export function RegionSearch({ onSelect }: { onSelect?: (region: RegionNode) => void }) {
-  const { regionIds, setMapRegionIds, tree } = useRegionSelection();
+  const { regionIds, setMapRegionIds, tree, getVillageName, rememberVillageName } = useRegionSelection();
   const resultsId = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ term: string; matches: RegionSearchMatch[] | null }>();
-  const activeLabel = useMemo(() => selectedRegionLabel(regionIds, tree), [regionIds, tree]);
+  const activeLabel = useMemo(() => selectedRegionLabel(regionIds, tree, getVillageName), [regionIds, tree, getVillageName]);
   const query = draft ?? activeLabel;
   const term = query.trim();
   const matches = result?.term === term ? result.matches : undefined;
@@ -65,8 +63,7 @@ export function RegionSearch({ onSelect }: { onSelect?: (region: RegionNode) => 
     return () => { clearTimeout(timer); controller.abort(); };
   }, [open, term]);
   function select(region: RegionSearchMatch) {
-    const parts = region.id.split("/");
-    if (parts.length >= 3) villageLabels.set(parts[2], formatMatchTitle(region));
+    rememberVillageName(region);
     setDraft(null);
     setOpen(false);
     if (onSelect) onSelect(region);

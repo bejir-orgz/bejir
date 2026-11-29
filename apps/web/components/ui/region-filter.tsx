@@ -18,21 +18,26 @@ export interface RegionFilterProps {
   showTitle?: boolean
   disabled?: boolean
   className?: string
+  description?: string
+  branches?: Partial<Record<string, RegionNode[] | "error">>
+  loadDistrictChildren?: (id: string) => void
 }
 
-interface RegionRowsProps extends Pick<RegionFilterProps, "regions" | "value" | "onValueChange" | "singleSelect" | "disabled"> {
+interface RegionRowsProps extends Pick<RegionFilterProps, "regions" | "value" | "onValueChange" | "singleSelect" | "disabled" | "branches" | "loadDistrictChildren"> {
   prefix: string
   depth: number
   expandedIds: readonly string[]
   onExpand: (id: string) => void
 }
 
-function RegionRows({ regions, value, onValueChange, singleSelect, disabled, prefix, depth, expandedIds, onExpand }: RegionRowsProps) {
+function RegionRows({ regions, value, onValueChange, singleSelect, disabled, prefix, depth, expandedIds, onExpand, branches, loadDistrictChildren }: RegionRowsProps) {
   return (
     <ul className={cn("m-0 list-none p-0", depth < 2 ? "space-y-4" : "space-y-2")}>
       {regions.map((region) => {
-        const children = region.children ?? []
-        const branch = region.children !== undefined
+        const loaded = branches?.[region.id]
+        const lazy = depth === 2 && Boolean(loadDistrictChildren)
+        const children = Array.isArray(loaded) ? loaded : region.children ?? []
+        const branch = region.children !== undefined || lazy
         const expanded = expandedIds.includes(region.id)
         const nodeId = `${prefix}-${encodeURIComponent(region.id)}`
         const selected = singleSelect ? value.includes(region.id) : isRegionSelected(value, region.id)
@@ -53,7 +58,10 @@ function RegionRows({ regions, value, onValueChange, singleSelect, disabled, pre
                   aria-label={`${expanded ? "Tutup" : "Buka"} ${region.name}`}
                   aria-expanded={expanded}
                   aria-controls={`${nodeId}-children`}
-                  onClick={() => onExpand(region.id)}
+                  onClick={() => {
+                    onExpand(region.id)
+                    if (!expanded && lazy) loadDistrictChildren?.(region.id)
+                  }}
                 >
                   {expanded ? <IconChevronDown className="size-6" aria-hidden="true" /> : <IconChevronRight className="size-6" aria-hidden="true" />}
                 </Button>
@@ -83,7 +91,11 @@ function RegionRows({ regions, value, onValueChange, singleSelect, disabled, pre
             </div>
             {branch && (
               <div id={`${nodeId}-children`} hidden={!expanded} className="mt-4 border-t border-neutral-300 pt-4">
-                {expanded && (children.length ? <RegionRows regions={children} value={value} onValueChange={onValueChange} singleSelect={singleSelect} disabled={disabled} prefix={prefix} depth={depth + 1} expandedIds={expandedIds} onExpand={onExpand} /> : <p className="text-sm text-neutral-500" role="status">Daerah turunan belum tersedia.</p>)}
+                {expanded && (children.length ? <RegionRows regions={children} value={value} onValueChange={onValueChange} singleSelect={singleSelect} disabled={disabled} prefix={prefix} depth={depth + 1} expandedIds={expandedIds} onExpand={onExpand} branches={branches} loadDistrictChildren={loadDistrictChildren} /> : (
+                  <p className="text-sm text-neutral-500" role="status">
+                    {lazy && loaded === undefined ? "Memuat kelurahan/desa…" : loaded === "error" ? "Kelurahan/desa gagal dimuat. Tutup dan buka kecamatan untuk mencoba lagi." : "Daerah turunan belum tersedia."}
+                  </p>
+                ))}
               </div>
             )}
           </li>
@@ -94,15 +106,16 @@ function RegionRows({ regions, value, onValueChange, singleSelect, disabled, pre
 }
 
 /** Figma 306:8767. Parent choices apply to descendants; expanding never changes selection. */
-export function RegionFilter({ regions, value, onValueChange, defaultExpandedIds = [], singleSelect = false, showTitle = true, disabled = false, className }: RegionFilterProps) {
+export function RegionFilter({ regions, value, onValueChange, defaultExpandedIds = [], singleSelect = false, showTitle = true, disabled = false, className, description, branches, loadDistrictChildren }: RegionFilterProps) {
   const id = useId()
   const [expandedIds, setExpandedIds] = useState<string[]>(() => [...defaultExpandedIds])
 
   return (
     <section role="group" aria-labelledby={showTitle ? `${id}-title` : undefined} aria-label={showTitle ? undefined : "Filter Daerah"} className={cn("flex max-h-[min(744px,calc(100dvh_-_32px))] w-full min-w-0 max-w-[497px] flex-col gap-2.5 overflow-hidden rounded-2xl border border-neutral-300 bg-white p-4 text-black", className)}>
       {showTitle && <h3 id={`${id}-title`} className="shrink-0 border-b border-neutral-300 pb-4 text-lg leading-7 font-semibold">Filter Daerah</h3>}
+      {description && <p className="shrink-0 text-xs text-neutral-600" role="status">{description}</p>}
       <div className="min-h-0 overflow-y-auto overscroll-contain [--sb-size:4px]">
-        <RegionRows regions={regions} value={value} onValueChange={onValueChange} singleSelect={singleSelect} disabled={disabled} prefix={id} depth={0} expandedIds={expandedIds} onExpand={(nodeId) => setExpandedIds((current) => toggleSelection(current, nodeId))} />
+        <RegionRows regions={regions} value={value} onValueChange={onValueChange} singleSelect={singleSelect} disabled={disabled} prefix={id} depth={0} expandedIds={expandedIds} onExpand={(nodeId) => setExpandedIds((current) => toggleSelection(current, nodeId))} branches={branches} loadDistrictChildren={loadDistrictChildren} />
         {regions.length === 0 && <p className="text-sm text-neutral-500" role="status">Daerah belum tersedia.</p>}
       </div>
     </section>

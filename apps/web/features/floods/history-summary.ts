@@ -1,6 +1,6 @@
 import { yearOverYear } from "../../lib/year-over-year";
 import { nullableSum } from "../geography/aggregation";
-import { matchesRegionFilter } from "../webgis/region-tree";
+import { matchesRegionFilter, regionIdsAtLevel } from "../webgis/region-tree";
 import type { FloodHistoryData } from "./types";
 
 export const unavailableSnapshot: FloodHistoryData["snapshots"][number] = {
@@ -8,10 +8,8 @@ export const unavailableSnapshot: FloodHistoryData["snapshots"][number] = {
   deaths: null, missing: null, timeline: [],
 };
 
-const regencyOnlyIds = (ids: readonly string[]) => [...new Set(ids.map((id) => id.replace(/\/district:.*$/, "")))];
-
 export function summarizeHistory(data: FloodHistoryData, regionIds: string[]) {
-  const scope = regencyOnlyIds(regionIds);
+  const scope = regionIdsAtLevel(regionIds, "regency");
   const rows = data.rows.filter((row) => matchesRegionFilter(scope, row.region));
   const previousRows = data.previousCounts?.filter((row) => matchesRegionFilter(scope, row.region));
   const previous = previousRows?.reduce((total, row) => total + row.events, 0);

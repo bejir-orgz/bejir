@@ -1,14 +1,12 @@
-import { hasDistrictSelection, matchesRegionFilter } from "../webgis/region-tree";
+import { hasDistrictSelection, matchesRegionFilter, regionIdsAtLevel } from "../webgis/region-tree";
 import { aggregateRainfall, rainfallClassification } from "./summary";
 import type { RainfallFilters, RainfallRow } from "./types";
 
 export const emptyRainfallFilters: RainfallFilters = { query: "", regionIds: [], month: "", classifications: [] };
 
-const districtLevelIds = (ids: readonly string[]) => ids.map((id) => id.replace(/\/village:.*$/, ""));
-
 export function filterRainfallRows(rows: readonly RainfallRow[], year: number, filters: RainfallFilters) {
   const query = filters.query.trim().toLocaleLowerCase("id-ID");
-  const regionIds = districtLevelIds(filters.regionIds);
+  const regionIds = regionIdsAtLevel(filters.regionIds, "district");
   const byDistrict = hasDistrictSelection(regionIds);
   const useMonthly = !!filters.month || year > 0;
 

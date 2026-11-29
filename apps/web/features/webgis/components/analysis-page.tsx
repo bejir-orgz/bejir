@@ -19,7 +19,7 @@ import { AnalysisTable } from "./analysis-table";
 import { FacilityRows } from "./facility-rows";
 import { useRiverSummary } from "@/features/rivers/use-river-summary";
 import { useFacilityTotals } from "../../floods/use-facility-totals";
-import { hasDistrictSelection, matchesRegionFilter } from "../region-tree";
+import { hasDistrictSelection, matchesRegionFilter, regionIdsAtLevel } from "../region-tree";
 
 export function AnalysisPage({ data }: { data: AnalysisData }) {
   const [summaryYear, setSummaryYear] = useState(data.years[0] ?? 0);
@@ -30,7 +30,7 @@ export function AnalysisPage({ data }: { data: AnalysisData }) {
   const rows = useMemo(() => filterAnalysisRows(data.rows, tableYear, filters).map((row) => ({ ...row, rivers: riverSummary?.data && riverSummary.data.total !== null ? riverSummary.data.by_regency[row.id] ?? 0 : null })), [data.rows, tableYear, filters, riverSummary]);
   const query = new URLSearchParams({ year: String(summaryYear) });
   const detailed = hasDistrictSelection(summaryRegionIds);
-  const parentRegionIds = [...new Set(summaryRegionIds.map((id) => id.replace(/\/district:.*$/, "")))];
+  const parentRegionIds = regionIdsAtLevel(summaryRegionIds, "regency");
   const summaryRows = filterAnalysisRows(data.rows, tableYear, { ...emptyAnalysisFilters, regionIds: summaryRegionIds });
   const selectedRegions = data.rows.filter((row) => matchesRegionFilter(parentRegionIds, row.region));
   if (selectedRegions.length !== data.rows.length) {

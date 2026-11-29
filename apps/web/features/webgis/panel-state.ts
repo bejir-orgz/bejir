@@ -7,7 +7,7 @@ export interface PanelState {
 
 export type PanelAction =
   | { type: "toggle-left"; panel: LeftPanel; narrow: boolean }
-  | { type: "open-left"; panel: LeftPanel; narrow: boolean }
+  | { type: "open-left"; panel: LeftPanel; narrow: boolean; keepOverview?: boolean }
   | { type: "toggle-overview"; narrow: boolean }
   | { type: "close-all" }
   | { type: "show-overview" };
@@ -20,7 +20,7 @@ export function panelReducer(state: PanelState, action: PanelAction): PanelState
   if (action.type === "open-left") {
     return {
       left: action.panel,
-      overview: action.narrow ? false : state.overview,
+      overview: action.narrow && !action.keepOverview ? false : state.overview,
     };
   }
   if (action.type === "toggle-overview") {

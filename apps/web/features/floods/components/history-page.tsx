@@ -56,7 +56,7 @@ export function HistoryPage({ data }: { data: FloodHistoryData }) {
       <div className="history-divider h-4 my-4 flex items-center [&::after]:content-[''] [&::after]:h-0.5 [&::after]:bg-neutral-300 [&::after]:w-full" aria-hidden="true" />
       {hasDistrictSelection(summaryRegionIds) && (
         <p role="status" className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-sm text-blue-900">
-          Data histori banjir dicatat pada tingkat kabupaten/kota. Ringkasan dan tabel menampilkan data kabupaten/kota induk dari kecamatan yang dipilih.
+          Data histori banjir dicatat pada tingkat kabupaten/kota. Ringkasan dan tabel menampilkan data kabupaten/kota induk dari kecamatan atau kelurahan/desa yang dipilih.
         </p>
       )}
       <section className="history-summary grid grid-cols-[389fr_795fr] gap-4 [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium max-[900.01px]:grid-cols-[300px_minmax(0,1fr)] max-[700.01px]:grid-cols-[minmax(0,1fr)]" aria-label={`Ringkasan tahunan Jawa Barat ${summaryYear}`}>

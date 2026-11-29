@@ -21,3 +21,9 @@ test("open-left opens a left panel without toggling it closed when already open"
   assert.deepEqual(panelReducer({ left: "timeline", overview: true }, { type: "open-left", panel: "timeline", narrow: false }), { left: "timeline", overview: true });
   assert.deepEqual(panelReducer({ left: null, overview: true }, { type: "open-left", panel: "timeline", narrow: true }), { left: "timeline", overview: false });
 });
+
+test("a location picker opened from overview can return to it on narrow screens", () => {
+  const picker = panelReducer({ left: null, overview: true }, { type: "open-left", panel: "regions", narrow: true, keepOverview: true });
+  assert.deepEqual(picker, { left: "regions", overview: true });
+  assert.deepEqual(panelReducer(picker, { type: "show-overview" }), { left: null, overview: true });
+});

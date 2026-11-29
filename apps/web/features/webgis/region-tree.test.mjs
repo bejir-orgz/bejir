@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRegionFilterTree, isRegionSelected, matchesRegionFilter, regionCheckState, toggleRegionSelection, westJavaFilterId } from "./region-tree.ts";
+import { createRegionFilterTree, isRegionSelected, matchesRegionFilter, regionCheckState, regionIdsAtLevel, toggleRegionSelection, westJavaFilterId } from "./region-tree.ts";
+
+test("village choices roll up to the available dataset level without excluding a whole parent", () => {
+  const tree = createRegionFilterTree(["Kabupaten Bandung"], [{ region: "Kabupaten Bandung", district: "Arjasari" }]);
+  const regency = tree[0].children[0].id;
+  const district = tree[0].children[0].children[0].id;
+  const village = `${district}/village:123`;
+  assert.ok(isRegionSelected([district], village));
+  assert.deepEqual(regionIdsAtLevel([village], "district"), [district]);
+  assert.deepEqual(regionIdsAtLevel([village], "regency"), [regency]);
+  const selection = toggleRegionSelection([district], village);
+  assert.equal(regionCheckState(selection, district), "indeterminate");
+  assert.deepEqual(regionIdsAtLevel(selection, "district"), [district]);
+  assert.deepEqual(regionIdsAtLevel(selection, "regency"), [regency]);
+});
 
 const regions = ["Kota Contoh A", "Kab. Contoh B"];
 const districts = [
