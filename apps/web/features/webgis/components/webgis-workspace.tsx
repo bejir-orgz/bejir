@@ -204,6 +204,17 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
     setSimTarget({ regencyId, districtId, point: null });
   }, []);
 
+  const handleUserRegionDetected = useCallback((regionId: string, intent: "map" | "simulation") => {
+    setMapRegionIds([regionId]);
+    const query = new URLSearchParams();
+    query.append("region", regionId);
+    window.history.replaceState(null, "", `/map?${query}`);
+    if (intent === "map") {
+      if (narrow) setLayersOpen(false);
+      dispatch({ type: "show-overview" });
+    }
+  }, [setMapRegionIds, narrow]);
+
   function handleFindSafeEvac() {
     if (!filters.layerIds.includes("evacuation")) {
       updateFilters({ layerIds: [...filters.layerIds, "evacuation"] });
@@ -338,6 +349,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             userLocateRequest={userLocateRequest}
             locatingUser={locatingUser}
             onLocateUser={() => handleLocateUser("map")}
+            onUserRegionDetected={handleUserRegionDetected}
             safeEvacRequestNonce={safeEvacRequestNonce}
             onSafeEvacNoteChange={setSafeEvacNote}
             dataStatus={activeDataStatus}

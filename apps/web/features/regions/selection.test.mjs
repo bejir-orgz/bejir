@@ -47,6 +47,8 @@ test("district choices scope rainfall and analysis parameters without borrowing 
     { district_name: "Selatan", n_piksel: 3, kelas_dominan_v2: 5, population: 900, luas_km2: 8, mean_elevasi_m: 90 },
   ] }];
   const scoped = filterAnalysisRows(analysis, 2026, { ...emptyAnalysisFilters, regionIds: [choice] });
+  assert.equal(scoped[0].region, "Kecamatan Utara");
+  assert.equal(scoped[0].parentRegion, "Kota Depok");
   assert.equal(scoped[0].population, 100);
   assert.equal(scoped[0].areaKm2, 2);
   assert.equal(scoped[0].elevationM, 10);
@@ -54,16 +56,18 @@ test("district choices scope rainfall and analysis parameters without borrowing 
   const exceptNorth = filterAnalysisRows(analysis, 2026, { ...emptyAnalysisFilters, regionIds: [westJavaFilterId, `!${choice}`] });
   assert.equal(exceptNorth[0].population, 900);
   assert.equal(analysis[0].districts.length, 2);
-  assert.deepEqual(filterAnalysisRows(analysis, 2026, { ...emptyAnalysisFilters, regionIds: [`${choice}/village:99`] }), []);
+  const villageFallback = filterAnalysisRows(analysis, 2026, { ...emptyAnalysisFilters, regionIds: [`${choice}/village:99`] });
+  assert.equal(villageFallback[0].region, "Kecamatan Utara");
+  assert.equal(villageFallback[0].parentRegion, "Kota Depok");
 });
 
-test("Flood history at an unsupported administrative level stays unavailable, never zero", async () => {
-  const { summarizeHistory, unavailableSnapshot } = await import("../floods/history-summary.ts");
+test("Flood history at district level falls back to parent regency totals", async () => {
+  const { summarizeHistory } = await import("../floods/history-summary.ts");
   const { filterHistoryRows, emptyHistoryFilters } = await import("../floods/history.ts");
   const regionIds = [districtFilterId("Kota Depok", "Utara")];
   const data = { rows: [{ id: "1", date: "2026-01-01", region: "Kota Depok", district: "", deaths: 0, missing: 0 }] };
-  assert.deepEqual(summarizeHistory(data, regionIds), unavailableSnapshot);
-  assert.deepEqual(filterHistoryRows(data.rows, 2026, { ...emptyHistoryFilters, regionIds }), []);
+  assert.equal(summarizeHistory(data, regionIds).events, "1");
+  assert.equal(filterHistoryRows(data.rows, 2026, { ...emptyHistoryFilters, regionIds }).length, 1);
 });
 
 test("province overview uses one unfiltered aggregate and empty explicit selections never become all regions", async () => {

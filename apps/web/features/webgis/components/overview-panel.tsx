@@ -14,16 +14,25 @@ export function OverviewPanel({ overview }: { overview: WorkspaceData["overview"
   return (
     <div className="gis-overview-content flex flex-col gap-4">
       <div className="gis-metric-grid grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 max-[639.01px]:grid-cols-[1fr]">
-        {overview.metrics.map((metric) => (
-          <Card
-            className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-metric-card min-h-27 [&_strong]:block [&_strong]:font-medium [&_strong]:text-[24px] [&_strong]:leading-[32px] [&_>_span]:block [&_>_span]:mt-2 [&_>_span]:text-[12px] [&_>_span]:leading-[16px] min-[1000px]:max-[1199.01px]:[&_strong]:text-[21px] max-[639.01px]:min-h-27"
-            key={metric.id}
-          >
-            <p className="text-neutral-600">{metric.label}</p>
-            <strong><AnimatedMetricValue value={metric.value} /></strong>
-            <span className={percentageChangeColor(metric.change)}>{metric.change}</span>
-          </Card>
-        ))}
+        {overview.metrics.map((metric) => {
+          const unavailable = metric.value === "—";
+          return (
+            <Card
+              className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-metric-card min-h-27 [&_strong]:block [&_strong]:font-medium [&_strong]:text-[24px] [&_strong]:leading-[32px] [&_>_span]:block [&_>_span]:mt-2 [&_>_span]:text-[12px] [&_>_span]:leading-[16px] min-[1000px]:max-[1199.01px]:[&_strong]:text-[21px] max-[639.01px]:min-h-27"
+              key={metric.id}
+            >
+              <p className="text-neutral-600">{metric.label}</p>
+              {unavailable ? (
+                <p className="mt-1 text-sm font-medium text-neutral-500">Data belum tersedia</p>
+              ) : (
+                <>
+                  <strong><AnimatedMetricValue value={metric.value} /></strong>
+                  {metric.change !== "—" && <span className={percentageChangeColor(metric.change)}>{metric.change}</span>}
+                </>
+              )}
+            </Card>
+          );
+        })}
       </div>
       <Card className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-summary-card [&_p]:mt-2">
         <h2>Ringkasan Kondisi</h2>
@@ -57,20 +66,24 @@ export function OverviewPanel({ overview }: { overview: WorkspaceData["overview"
       <Card className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-land-card min-h-22">
         <h2>Tutupan Lahan</h2>
         <div className="gis-tags flex flex-wrap gap-2 mt-2">
-          {overview.landCover.map((label) => (
-            <Badge key={label} style={landCoverTagStyle(label)} className="gis-badge inline-flex items-center p-[4px_8px] rounded-lg bg-[#737373] text-[#fff] text-[12px] font-semibold leading-[16px]">
-              {label}
-            </Badge>
-          ))}
+          {overview.landCover.length === 1 && overview.landCover[0] === "—" ? (
+            <span className="text-sm text-neutral-500">Data belum tersedia</span>
+          ) : (
+            overview.landCover.map((label) => (
+              <Badge key={label} style={landCoverTagStyle(label)} className="gis-badge inline-flex items-center p-[4px_8px] rounded-lg bg-[#737373] text-[#fff] text-[12px] font-semibold leading-[16px]">
+                {label}
+              </Badge>
+            ))
+          )}
         </div>
       </Card>
       <Card className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-inline-card [&_strong]:font-semibold flex justify-between items-center gap-2">
         <h2>Elevasi (DEM)</h2>
-        <strong><AnimatedMetricValue value={overview.elevation} /></strong>
+        {overview.elevation === "—" ? <span className="text-sm text-neutral-500">Belum tersedia</span> : <strong><AnimatedMetricValue value={overview.elevation} /></strong>}
       </Card>
       <Card className="gis-card border-0 [outline:1px_solid_var(--gis-border)] [outline-offset:-1px] p-4 rounded-2xl [&_h2]:text-[16px] [&_h2]:leading-[24px] [&_h2]:font-medium gis-inline-card [&_strong]:font-semibold flex justify-between items-center gap-2">
         <h2>Jaringan Sungai</h2>
-        <strong><AnimatedMetricValue value={overview.rivers} /></strong>
+        {overview.rivers === "—" ? <span className="text-sm text-neutral-500">Belum tersedia</span> : <strong><AnimatedMetricValue value={overview.rivers} /></strong>}
       </Card>
     </div>
   );

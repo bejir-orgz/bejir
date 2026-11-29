@@ -1,6 +1,6 @@
 import { yearOverYear } from "../../lib/year-over-year";
 import { nullableSum } from "../geography/aggregation";
-import { hasDistrictSelection, matchesRegionFilter } from "../webgis/region-tree";
+import { matchesRegionFilter } from "../webgis/region-tree";
 import type { FloodHistoryData } from "./types";
 
 export const unavailableSnapshot: FloodHistoryData["snapshots"][number] = {
@@ -8,10 +8,12 @@ export const unavailableSnapshot: FloodHistoryData["snapshots"][number] = {
   deaths: null, missing: null, timeline: [],
 };
 
+const regencyOnlyIds = (ids: readonly string[]) => [...new Set(ids.map((id) => id.replace(/\/district:.*$/, "")))];
+
 export function summarizeHistory(data: FloodHistoryData, regionIds: string[]) {
-  if (hasDistrictSelection(regionIds)) return unavailableSnapshot;
-  const rows = data.rows.filter((row) => matchesRegionFilter(regionIds, row.region));
-  const previousRows = data.previousCounts?.filter((row) => matchesRegionFilter(regionIds, row.region));
+  const scope = regencyOnlyIds(regionIds);
+  const rows = data.rows.filter((row) => matchesRegionFilter(scope, row.region));
+  const previousRows = data.previousCounts?.filter((row) => matchesRegionFilter(scope, row.region));
   const previous = previousRows?.reduce((total, row) => total + row.events, 0);
   const sum = (field: "deaths" | "missing" | "housesFlooded") => rows.every((row) => row[field] != null)
     ? rows.reduce((total, row) => total + (row[field] ?? 0), 0) : null;

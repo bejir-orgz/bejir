@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { isRegionSelected, toggleRegionSelection, toggleSelection } from "@/features/webgis/region-tree"
+import { isRegionSelected, regionCheckState, toggleRegionSelection, toggleSelection } from "@/features/webgis/region-tree"
 import type { RegionNode } from "@/features/webgis/types"
 
 export interface RegionFilterProps {
@@ -35,7 +35,10 @@ function RegionRows({ regions, value, onValueChange, singleSelect, disabled, pre
         const branch = region.children !== undefined
         const expanded = expandedIds.includes(region.id)
         const nodeId = `${prefix}-${encodeURIComponent(region.id)}`
-        const checked = singleSelect ? value.includes(region.id) : isRegionSelected(value, region.id)
+        const selected = singleSelect ? value.includes(region.id) : isRegionSelected(value, region.id)
+        const checkState = singleSelect
+          ? (selected ? true : regionCheckState(value, region.id) === "indeterminate" ? "indeterminate" : false)
+          : regionCheckState(value, region.id)
 
         return (
           <li key={region.id}>
@@ -64,16 +67,18 @@ function RegionRows({ regions, value, onValueChange, singleSelect, disabled, pre
                   <Checkbox
                     id={`${nodeId}-checkbox`}
                     disabled={disabled}
-                    checked={checked}
+                    checked={checkState}
                     onCheckedChange={(next) => {
-                      if ((next === true) !== checked) {
-                        onValueChange(singleSelect ? (next === true ? [region.id] : []) : toggleRegionSelection([...value], region.id))
+                      if (singleSelect) {
+                        onValueChange(next === true ? [region.id] : [])
+                        return
                       }
+                      onValueChange(toggleRegionSelection([...value], region.id))
                     }}
                     className="size-5 rounded-[2px] border-2 border-neutral-400 bg-white disabled:opacity-100 [&_svg]:size-4"
                   />
                 </span>
-                <span className="min-w-0 flex-1">{region.name}</span>
+                <span className={cn("min-w-0 flex-1", checkState === "indeterminate" && "font-medium text-blue-600")}>{region.name}</span>
               </Label>
             </div>
             {branch && (

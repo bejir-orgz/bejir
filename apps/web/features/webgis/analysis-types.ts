@@ -7,6 +7,7 @@ export interface AnalysisRow {
   id: string;
   year: number | null;
   region: string;
+  parentRegion?: string;
   susceptibility: SusceptibilityClass | null;
   population: number | null;
   areaKm2: number | null;

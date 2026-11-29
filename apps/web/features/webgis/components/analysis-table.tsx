@@ -15,16 +15,19 @@ const classOrder: (SusceptibilityClass | null)[] = [null, "Sangat Rendah", "Rend
 const columns: ColumnDef<AnalysisRow>[] = [
   {
     accessorKey: "region",
-    header: ({ column }) => <SortHeader column={column} title="Kota/Kabupaten" />,
+    header: ({ column }) => <SortHeader column={column} title="Wilayah" />,
     cell: ({ row }) => (
-      <Link
-        href={`/map?region=${encodeURIComponent(row.original.id)}`}
-        className="group inline-flex items-center gap-1.5 font-medium text-neutral-900 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 rounded-sm"
-        title={`Buka ${row.original.region} pada Map Interaktif`}
-      >
-        <span>{row.original.region}</span>
-        <IconArrowUpRight className="size-3.5 shrink-0 text-neutral-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600" aria-hidden="true" />
-      </Link>
+      <div className="flex flex-col">
+        <Link
+          href={`/map?region=${encodeURIComponent(row.original.id)}`}
+          className="group inline-flex items-center gap-1.5 font-medium text-neutral-900 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 rounded-sm"
+          title={`Buka ${row.original.region} pada Map Interaktif`}
+        >
+          <span>{row.original.region}</span>
+          <IconArrowUpRight className="size-3.5 shrink-0 text-neutral-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-blue-600" aria-hidden="true" />
+        </Link>
+        {row.original.parentRegion && <span className="text-xs text-neutral-500">{row.original.parentRegion}</span>}
+      </div>
     ),
   },
   {

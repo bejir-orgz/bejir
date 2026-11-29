@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { fetchRegionChildren, searchRegions } from "@/features/regions/api";
-import { filterRegionTree, isRegionSelected, toggleRegionSelection, toggleSelection } from "../region-tree";
+import { filterRegionTree, regionCheckState, toggleRegionSelection, toggleSelection } from "../region-tree";
 import type { RegionNode, WorkspaceFilters } from "../types";
 import { IconChevronDown, IconChevronRight, IconFolderOpen, IconFolder, IconSearch } from "@tabler/icons-react";
 import { RegionCheckbox } from "./region-checkbox";
@@ -29,13 +29,14 @@ function RegionTree({ nodes, depth = 0, expandedIds, selectedIds, branches, sear
         const children = branches[node.id];
         const branch = depth < 2 && !(Array.isArray(children) && children.length === 0);
         const expanded = expandedIds.includes(node.id) || (searching && Boolean(node.children?.length));
+        const checkState = regionCheckState(selectedIds, node.id);
         return (
           <li key={node.id}>
             <div className="gis-region-row flex items-center gap-2 min-h-6 mb-2 whitespace-nowrap" style={{ paddingLeft: depth === 0 ? 0 : depth === 1 ? 32 : 64 }}>
               {branch ? <Button variant="ghost" type="button" className="gis-tree-toggle w-6 h-6 flex shrink-0 items-center justify-center p-0 cursor-pointer text-[#111]" aria-label={`${expanded ? "Tutup" : "Buka"} ${node.name}`} aria-expanded={expanded} onClick={() => onExpand(node.id)}>{expanded ? <IconChevronDown className="size-6" aria-hidden="true" /> : <IconChevronRight className="size-6" aria-hidden="true" />}</Button> : null}
-              <RegionCheckbox label={`Pilih ${node.name}`} checked={isRegionSelected(selectedIds, node.id)} onChange={() => onSelect(node.id)} />
+              <RegionCheckbox label={`Pilih ${node.name}`} checked={checkState} onChange={() => onSelect(node.id)} />
               {branch ? <Button variant="ghost" type="button" className="gis-folder-toggle w-6 h-6 flex shrink-0 items-center justify-center p-0 cursor-pointer text-[#737373]" aria-label={`${expanded ? "Tutup" : "Buka"} folder ${node.name}`} aria-expanded={expanded} onClick={() => onExpand(node.id)}>{expanded ? <IconFolderOpen className="size-6" aria-hidden="true" /> : <IconFolder className="size-6" aria-hidden="true" />}</Button> : null}
-              <span className="min-w-0 whitespace-normal break-words">{node.name}</span>
+              <span className={`min-w-0 whitespace-normal break-words ${checkState === "indeterminate" ? "font-medium text-blue-600" : ""}`}>{node.name}</span>
             </div>
             {branch && expanded && node.children ? <RegionTree nodes={node.children} depth={depth + 1} expandedIds={expandedIds} selectedIds={selectedIds} branches={branches} searching={searching} onExpand={onExpand} onSelect={onSelect} /> : null}
             {expanded && branches[node.id] === "error" ? <p role="status">Daerah gagal dimuat.</p> : null}

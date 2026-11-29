@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRegionFilterTree, isRegionSelected, matchesRegionFilter, toggleRegionSelection, westJavaFilterId } from "./region-tree.ts";
+import { createRegionFilterTree, isRegionSelected, matchesRegionFilter, regionCheckState, toggleRegionSelection, westJavaFilterId } from "./region-tree.ts";
 
 const regions = ["Kota Contoh A", "Kab. Contoh B"];
 const districts = [
@@ -60,4 +60,16 @@ test("district selections are scoped to their parent even when district names re
   assert.equal(matchesRegionFilter([north.id], regions[0], "Selatan"), false);
   assert.equal(matchesRegionFilter([north.id], regions[0]), false);
   assert.equal(matchesRegionFilter([north.id, regency.id], regions[1]), true);
+});
+
+test("regionCheckState marks ancestor branches indeterminate when only descendants are selected or excluded", () => {
+  const north = city.children.find((node) => node.name === "Kecamatan Utara");
+  assert.equal(regionCheckState([north.id], north.id), true);
+  assert.equal(regionCheckState([north.id], city.id), "indeterminate");
+  assert.equal(regionCheckState([north.id], westJavaFilterId), "indeterminate");
+  assert.equal(regionCheckState([north.id], regency.id), false);
+
+  const partialCity = toggleRegionSelection([city.id], north.id);
+  assert.equal(regionCheckState(partialCity, city.id), "indeterminate");
+  assert.equal(regionCheckState(partialCity, north.id), false);
 });

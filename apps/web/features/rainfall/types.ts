@@ -10,6 +10,7 @@ export interface RainfallRow {
   month?: number;
   year?: number;
   region: string;
+  parentRegion?: string;
   classification: RainfallClass | null;
   rainfallMm: number | null;
   averageMm: number | null;

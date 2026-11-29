@@ -79,10 +79,15 @@ export async function getHazardParameters(regencyIds: number[] = []): Promise<Di
 
 export async function selectedHazards(regionIds: string[]): Promise<DistrictParameters[]> {
   if (!regionIds.length) return getHazardParameters();
-  if (regionIds.some((id) => id.replace(/^!/, "").split("/").length === 3)) return [];
+  // Spatial hazards are recorded per district; map village selections (regency/district/village) to their parent district.
+  const districtScope = regionIds.map((id) => {
+    const excluded = id.startsWith("!");
+    const parts = id.replace(/^!/, "").split("/");
+    return parts.length >= 3 ? `${excluded ? "!" : ""}${parts[0]}/${parts[1]}` : id;
+  });
   const [rows, catalog] = await Promise.all([getHazardParameters(), getCatalog()]);
   const parents = new Map(catalog.districts.map((row) => [row.id, row.regency_id]));
-  return rows.filter((row) => isRegionSelected(regionIds, `${parents.get(row.district_id)}/${row.district_id}`));
+  return rows.filter((row) => isRegionSelected(districtScope, `${parents.get(row.district_id)}/${row.district_id}`));
 }
 
 export { classLabels, classColors, nullableSum, weightedMean, dominantClass, susceptibilityDistribution } from "./aggregation";

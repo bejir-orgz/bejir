@@ -13,6 +13,7 @@ export function buildRainfallView(data: RainfallPageData, request?: RainfallRequ
     key: rainfallQuery(scope), years: data.years, regions: data.regions, legend: data.legend, error: data.error,
     rows: filterRainfallRows(data.rows, scope.tableYear, scope.filters).map((row) => ({
       id: row.id, period: row.period, month: row.month, year: row.year, region: row.region,
+      ...(row.parentRegion ? { parentRegion: row.parentRegion } : {}),
       classification: row.classification, rainfallMm: row.rainfallMm, averageMm: row.averageMm,
       minimumMm: row.minimumMm, maximumMm: row.maximumMm, parameters: [],
     })),

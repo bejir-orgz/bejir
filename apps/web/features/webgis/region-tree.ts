@@ -24,6 +24,20 @@ export function isRegionSelected(choices: readonly string[], id: string): boolea
   return choices.includes(westJavaFilterId) && !choices.includes(`!${westJavaFilterId}`);
 }
 
+export function regionCheckState(choices: readonly string[], id: string): boolean | "indeterminate" {
+  const selected = isRegionSelected(choices, id);
+  const isDescendant = (path: string) =>
+    id === westJavaFilterId ? path !== westJavaFilterId : path.startsWith(`${id}/`);
+  if (selected) {
+    return choices.some((choice) => choice.startsWith("!") && isDescendant(choice.slice(1)))
+      ? "indeterminate"
+      : true;
+  }
+  return choices.some((choice) => !choice.startsWith("!") && isDescendant(choice))
+    ? "indeterminate"
+    : false;
+}
+
 export function toggleRegionSelection(choices: string[], id: string): string[] {
   if (id === westJavaFilterId) return choices.includes(id) ? [] : [id];
   const next = choices.filter((choice) => {

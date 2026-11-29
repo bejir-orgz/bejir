@@ -25,10 +25,15 @@ test("server rainfall view preserves independent summary/table scope without shi
   assert.equal(buildRainfallView(data).rows[0].year, 2024);
   const district = ["region:Kabupaten%20Bandung/district:A"];
   const scoped = buildRainfallView(data, { ...request, tableYear: 2024, summaryRegionIds: district, filters: { ...request.filters, regionIds: district } });
+  assert.equal(scoped.rows[0].region, "Kecamatan A");
+  assert.equal(scoped.rows[0].parentRegion, "Kabupaten Bandung");
   assert.equal(scoped.rows[0].rainfallMm, 100);
   assert.equal(scoped.rows[0].classification, "Rendah");
   assert.equal(scoped.snapshot.metrics[0].change, "-50% dari tahun sebelumnya");
   assert.equal(buildRainfallView(data, { ...request, filters: { ...request.filters, query: "bogor" } }).rows.length, 0);
+  const queriedDistrict = buildRainfallView(data, { ...request, tableYear: 2024, filters: { ...request.filters, query: "kecamatan a" } });
+  assert.equal(queriedDistrict.rows[0].region, "Kecamatan A");
+  assert.equal(queriedDistrict.rows[0].parentRegion, "Kabupaten Bandung");
 });
 
 test("rainfall request roundtrips region exclusions and rejects invalid query inputs", () => {

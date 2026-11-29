@@ -147,7 +147,7 @@ test("overview scopes history by regency and date and preserves explicit zero", 
     const result = await getWorkspaceOverview(["14"], "2026-01-01", "2026-01-31");
     assert.deepEqual(result.facilities.find((row) => row.id === "bridges"), { id: "bridges", label: "Jembatan", count: null });
     assert.equal(result.metrics[0].value, "0");
-    assert.equal(result.metrics[1].label, "Rumah Terpendam");
+    assert.equal(result.metrics[1].label, "Rumah Terendam");
     assert.equal(result.metrics[1].value, "0 unit");
     assert.equal(result.metrics[3].value, "0 jiwa");
     assert.match(result.summary, /akumulasi/);
@@ -155,21 +155,31 @@ test("overview scopes history by regency and date and preserves explicit zero", 
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("district spatial facts keep their source scale and don't substitute for unavailable flood history", async () => {
+test("district spatial facts keep their source scale while flood history falls back to parent regency with clear scope note", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     if (input.includes("geography/catalog")) return Response.json({ regencies: [{ id: 14, name: "Kota Bogor" }], districts: [{ id: 545, name: "Tanah Sareal", regency_id: 14 }] });
-    assert.match(input, /district-hazards$/);
-    return Response.json([{ district_id: 545, n_piksel: 100, kelas_dominan_v2: 4, landcover_dominan: "Pemukiman", mean_elevasi_m: 265, mean_hujan_mm: 3000, pct_rawan_v2: 63.4, mean_hand_m: 11, mean_slope_pct: 4.2 }]);
+    if (input.includes("district-hazards")) {
+      return Response.json([{ district_id: 545, n_piksel: 100, kelas_dominan_v2: 4, landcover_dominan: "Pemukiman", mean_elevasi_m: 265, mean_hujan_mm: 3000, pct_rawan_v2: 63.4, mean_hand_m: 11, mean_slope_pct: 4.2 }]);
+    }
+    const url = new URL(input);
+    if (url.pathname.endsWith("/statistics")) {
+      assert.equal(url.searchParams.get("regency_id"), "14");
+      return Response.json({ summary: { total_events: 5 }, impacts: { affected_displaced: 40, houses_flooded: 8, fatalities: 0 }, by_year: [{ year: 2025, total_events: 5 }], by_regency: [] });
+    }
+    return new Response(null, { status: 503 });
   };
   try {
     const result = await getWorkspaceOverview(["14/545"], "", "");
-    assert.equal(result.metrics[0].value, "—");
+    assert.equal(result.metrics[0].value, "5");
+    assert.equal(result.metrics[1].value, "8 unit");
     assert.equal(result.elevation, "265 meter");
     assert.deepEqual(result.landCover, ["Pemukiman"]);
-    assert.equal(result.metrics[2].value, "—");
+    assert.equal(result.metrics[2].value, "0 jiwa");
     assert.equal(result.susceptibility.label, "Tinggi");
     assert.match(result.susceptibility.notes.join(" "), /63,4%.*11 m.*4,2%/);
+    assert.match(result.summary, /tingkat kabupaten\/kota induk/i);
+    assert.doesNotMatch(result.summary, /API Flood/i);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -218,7 +228,7 @@ test("analysis combines scoped counts and keeps impacts distinct from unique pop
     const result = await getAnalysisSummary(2026, [14, 14]);
     assert.equal(calls, 3);
     assert.equal(result.metrics[0].value, "24");
-    assert.equal(result.metrics[1].label, "Total Rumah Terpendam");
+    assert.equal(result.metrics[1].label, "Total Rumah Terendam");
     assert.equal(result.metrics[1].value, "12 unit");
     assert.equal(result.metrics[3].value, "2");
     assert.equal(result.metrics[2].change, "0% dari tahun sebelumnya");

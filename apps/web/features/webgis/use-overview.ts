@@ -16,23 +16,32 @@ export function useOverview(initial: WorkspaceData["overview"], filters: Workspa
     query.set("to", period.to);
   }
   const key = query.toString();
-  const supported = filters.regionIds.every((id) => /^\d+$/.test(id));
+  const facilityRegencyIds = [
+    ...new Set(
+      filters.regionIds
+        .filter((id) => !id.startsWith("!"))
+        .map((id) => id.split("/")[0])
+        .filter((id) => /^\d+$/.test(id))
+        .map(Number),
+    ),
+  ];
+  const supported = !filters.regionIds.length || facilityRegencyIds.length > 0;
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     fetch(`/backend/web/workspace/overview?${key}`, { signal: controller.signal }).then(async (response) => {
-      if (!response.ok) throw new Error("Ringkasan backend gagal dimuat.");
+      if (!response.ok) throw new Error("Ringkasan wilayah gagal dimuat.");
       const overview: WorkspaceData["overview"] = await response.json();
       if (!controller.signal.aborted) setResult({ key, overview });
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setResult({ key, overview: { ...initial, summary: "Ringkasan backend gagal dimuat. Pilih ulang filter untuk mencoba lagi." } });
+        setResult({ key, overview: { ...initial, summary: "Ringkasan wilayah gagal dimuat. Pilih ulang filter untuk mencoba lagi." } });
       }
     });
     return () => controller.abort();
   }, [key, initial, enabled]);
   const overview = result?.key === key ? result.overview : initial;
-  const facilities = useFacilityTotals(supported ? filters.regionIds.map(Number) : [], overview.period.from, overview.period.to, enabled && supported);
+  const facilities = useFacilityTotals(supported ? facilityRegencyIds : [], overview.period.from, overview.period.to, enabled && supported);
   if (!facilities) return overview;
   if (facilities.error) return { ...overview, summary: overview.summary + " " + facilities.error };
   const counts = facilities.counts;

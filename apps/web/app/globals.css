@@ -280,6 +280,11 @@ html { scroll-behavior: smooth; }
     max-width: max(100px, calc(100% - var(--gis-camera-clearance)));
   }
 
+  .gis-recenter-slot {
+    width: 100%;
+    justify-content: center;
+  }
+
   .gis-map-attribution {
     font-size: 10px;
   }
@@ -557,6 +562,12 @@ html { scroll-behavior: smooth; }
 @media (1000px <= width < 1200px) {
   .gis-layout[data-overview-open="true"] .gis-tool-button {
     padding-inline: 8px;
+  }
+}
+
+@media (1000px <= width < 1280px) {
+  .gis-layout[data-overview-open="true"] .gis-recenter-slot {
+    bottom: 46px;
   }
 }
 

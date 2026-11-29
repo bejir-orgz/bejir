@@ -14,6 +14,7 @@ import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from
 import {
   IconCompass,
   IconCurrentLocation,
+  IconFocusCentered,
   IconLoader2,
   IconMaximize,
   IconMinus,
@@ -248,6 +249,7 @@ export function MapLibreWorkspaceMap({
   userLocateRequest,
   locatingUser = false,
   onLocateUser,
+  onUserRegionDetected,
   safeEvacRequestNonce,
   onSafeEvacNoteChange,
   dataStatus,
@@ -275,6 +277,7 @@ export function MapLibreWorkspaceMap({
   userLocateRequest?: UserLocateRequest | null;
   locatingUser?: boolean;
   onLocateUser?: () => void;
+  onUserRegionDetected?: (regionId: string, intent: "map" | "simulation") => void;
   safeEvacRequestNonce: number;
   onSafeEvacNoteChange: (note: string | null) => void;
   dataStatus?: { message: string; retry?: () => void };
@@ -310,6 +313,7 @@ export function MapLibreWorkspaceMap({
   const triggerEvacRouteRef = useRef<((lng: number, lat: number) => void) | null>(null);
   const lastHandledLocateNonceRef = useRef<number>(0);
   const lastHandledSimLocateNonceRef = useRef<number>(0);
+  const lastHandledRegionLocateNonceRef = useRef<number>(0);
   const syncRouteOverlayRef = useRef<() => void>(() => {});
   const triggerRouteRevealRef = useRef<() => void>(() => {});
   const basemapGroupRef = useRef<HTMLDivElement | null>(null);
@@ -322,6 +326,12 @@ export function MapLibreWorkspaceMap({
   const [zoom, setZoom] = useState(8);
   const [minZoom, setMinZoom] = useState(defaultMinZoom);
   const [bearing, setBearing] = useState(0);
+  const [recenterTarget, setRecenterTarget] = useState<
+    | { kind: "bounds"; bounds: [[number, number], [number, number]]; label: string }
+    | { kind: "point"; lng: number; lat: number; label: string }
+    | null
+  >(null);
+  const [showRecenter, setShowRecenter] = useState(false);
   const [basemap, setBasemap] = useState<(typeof basemaps)[number]["id"]>("terrain");
   const [basemapPill, setBasemapPill] = useState<{ left: number; width: number } | null>(null);
   const [is3d, setIs3d] = useState(true);
@@ -350,7 +360,10 @@ export function MapLibreWorkspaceMap({
     [layerIds],
   );
   const simulationActive = simulationOpen || simTarget !== null;
-  const needsDistrictCollection = activeThematicIds.length > 0 || simulationActive;
+  const needsDistrictCollection =
+    activeThematicIds.length > 0 ||
+    simulationActive ||
+    Boolean(userLocateRequest?.location.insideWestJava);
   const riversEnabled = layerIds.includes("rivers");
 
   // 1) Initialize MapLibre GL JS with Natural 3D Terrain, Contours, Sky, and 3D Buildings.
@@ -1031,6 +1044,8 @@ export function MapLibreWorkspaceMap({
       if (map.getLayer(MAPLIBRE_IDS.regionSpotlightLayer)) {
         map.setPaintProperty(MAPLIBRE_IDS.regionSpotlightLayer, "fill-opacity", provinceSpotlightOpacity);
       }
+      const loc = userLocationRef.current;
+      setRecenterTarget(loc ? { kind: "point", lng: loc.lng, lat: loc.lat, label: "Lokasi Saya" } : null);
       return;
     }
 
@@ -1078,12 +1093,18 @@ export function MapLibreWorkspaceMap({
           );
         }
         if (Number.isFinite(minLng) && Number.isFinite(minLat)) {
+          const bounds: [[number, number], [number, number]] = [
+            [minLng, minLat],
+            [maxLng, maxLat],
+          ];
+          setRecenterTarget({
+            kind: "bounds",
+            bounds,
+            label: rows.length === 1 && rows[0]?.name ? rows[0].name : "wilayah terpilih",
+          });
           const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           map.fitBounds(
-            [
-              [minLng, minLat],
-              [maxLng, maxLat],
-            ],
+            bounds,
             { padding: 52, duration: reduced ? 0 : 800, pitch: Math.min(map.getMaxPitch(), Math.max(36, map.getPitch())) },
           );
         }
@@ -1503,6 +1524,7 @@ export function MapLibreWorkspaceMap({
 
     if (lastHandledLocateNonceRef.current !== nonce) {
       lastHandledLocateNonceRef.current = nonce;
+      setRecenterTarget({ kind: "point", lng: location.lng, lat: location.lat, label: "Lokasi Saya" });
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       map.flyTo({
         center: [location.lng, location.lat],
@@ -1513,6 +1535,20 @@ export function MapLibreWorkspaceMap({
       const autoOrigin = intent === "map" ? getAutoEvacuationOrigin(location, evacuationEnabled, simulationActive) : null;
       if (autoOrigin) {
         triggerEvacRouteRef.current?.(autoOrigin.lng, autoOrigin.lat);
+      }
+    }
+
+    if (
+      location.insideWestJava &&
+      thematicCollection &&
+      lastHandledRegionLocateNonceRef.current !== nonce
+    ) {
+      lastHandledRegionLocateNonceRef.current = nonce;
+      for (const feature of thematicCollection.features) {
+        if (pointInGeometry(location.lng, location.lat, feature.geometry)) {
+          onUserRegionDetected?.(`${feature.properties.regency_id}/${feature.properties.district_id}`, intent);
+          break;
+        }
       }
     }
 
@@ -1542,6 +1578,7 @@ export function MapLibreWorkspaceMap({
     simulationActive,
     thematicCollection,
     onSelectSimTarget,
+    onUserRegionDetected,
   ]);
 
   // 11b) Respond to "Evakuasi Aman" button inside active simulation (finds nearest site outside flood/landslide zone).
@@ -2024,6 +2061,54 @@ export function MapLibreWorkspaceMap({
     if (origin) triggerEvacRouteRef.current?.(origin.lng, origin.lat);
   }, [mapReady, evacuationEnabled, simulationActive]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !recenterTarget) {
+      setShowRecenter(false);
+      return;
+    }
+    const targetLng =
+      recenterTarget.kind === "bounds"
+        ? (recenterTarget.bounds[0][0] + recenterTarget.bounds[1][0]) / 2
+        : recenterTarget.lng;
+    const targetLat =
+      recenterTarget.kind === "bounds"
+        ? (recenterTarget.bounds[0][1] + recenterTarget.bounds[1][1]) / 2
+        : recenterTarget.lat;
+
+    const syncMovedState = () => {
+      const targetPt = map.project([targetLng, targetLat]);
+      const viewCenter = map.project(map.getCenter());
+      setShowRecenter(Math.hypot(targetPt.x - viewCenter.x, targetPt.y - viewCenter.y) > 36);
+    };
+
+    map.on("moveend", syncMovedState);
+    return () => {
+      map.off("moveend", syncMovedState);
+    };
+  }, [mapReady, recenterTarget]);
+
+  function handleRecenter() {
+    const map = mapRef.current;
+    if (!mapReady || !map || !recenterTarget) return;
+    setShowRecenter(false);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (recenterTarget.kind === "bounds") {
+      map.fitBounds(recenterTarget.bounds, {
+        padding: 52,
+        duration: reduced ? 0 : 750,
+        pitch: Math.min(map.getMaxPitch(), Math.max(36, map.getPitch())),
+      });
+    } else {
+      map.flyTo({
+        center: [recenterTarget.lng, recenterTarget.lat],
+        zoom: Math.max(map.getZoom(), 14.4),
+        pitch: is3d ? Math.min(map.getMaxPitch(), Math.max(42, map.getPitch())) : 0,
+        duration: reduced ? 0 : 750,
+      });
+    }
+  }
+
   function changePerspective(nextIs3d: boolean) {
     const map = mapRef.current;
     if (!mapReady || !map) return;
@@ -2172,6 +2257,20 @@ export function MapLibreWorkspaceMap({
               ) : null}
             </div>
           ) : null}
+        </div>
+        <div className="gis-recenter-slot pointer-events-none flex justify-center min-[1000px]:absolute min-[1000px]:inset-x-0 min-[1000px]:bottom-0">
+          {recenterTarget && showRecenter && (
+            <button
+              type="button"
+              onClick={handleRecenter}
+              title={`Pusatkan ke ${recenterTarget.label}`}
+              aria-label={`Pusatkan peta ke ${recenterTarget.label}`}
+              className="pointer-events-auto relative z-10 inline-flex h-[38px] max-w-full cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium whitespace-nowrap text-neutral-700 transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <IconFocusCentered className="size-4 shrink-0 text-[var(--gis-blue)]" aria-hidden="true" />
+              <span>Pusatkan</span>
+            </button>
+          )}
         </div>
         <div className="gis-basemap-bar relative ml-auto flex min-w-0 max-w-full items-end">
         <div className="gis-camera-controls absolute right-0 bottom-full mb-1.5 flex flex-col items-end gap-2">

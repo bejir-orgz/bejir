@@ -6,11 +6,11 @@ import type { WorkspaceData } from "./types";
 import { clampPeriodToToday, getCurrentTimelineDate, getOverviewDateRange, formatOverviewPeriodLabel } from "./timeline";
 import { classLabels, dominantClass, selectedHazards, weightedMean, nullableSum } from "../geography/spatial-data";
 
-export function emptyOverview(message = "Memuat data backend…"): WorkspaceData["overview"] {
+export function emptyOverview(message = "Memuat ringkasan wilayah…"): WorkspaceData["overview"] {
   return {
     metrics: [
       { id: "floods", label: "Total Kejadian Banjir", value: "—", change: "—", trend: "increase" },
-      { id: "housesFlooded", label: "Rumah Terpendam", value: "—", change: "—", trend: "increase" },
+      { id: "housesFlooded", label: "Rumah Terendam", value: "—", change: "—", trend: "increase" },
       { id: "fatalities", label: "Korban Meninggal", value: "—", change: "—", trend: "increase" },
       { id: "population", label: "Penduduk Terdampak", value: "—", change: "—", trend: "decrease" },
     ],
@@ -58,8 +58,16 @@ async function latestRecordedPeriod(read: (range?: Period) => Promise<{ by_year:
 export async function getWorkspaceOverview(regionIds: string[], from: string, to: string) {
   const overview = emptyOverview();
   const spatial = selectedHazards(regionIds);
-  const supported = regionIds.every((id) => /^\d+$/.test(id));
-  const ids = [...new Set(regionIds)];
+  const hasSubRegency = regionIds.some((id) => id.includes("/"));
+  const ids = [
+    ...new Set(
+      regionIds
+        .filter((id) => !id.startsWith("!"))
+        .map((id) => id.split("/")[0])
+        .filter((id) => /^\d+$/.test(id)),
+    ),
+  ];
+  const supported = !regionIds.length || ids.length > 0;
   const readStatistics = (range?: { from: string; to: string }) =>
     supported
       ? Promise.all(
@@ -98,7 +106,7 @@ export async function getWorkspaceOverview(regionIds: string[], from: string, to
   const statistics = historyResult.status === "fulfilled" ? historyResult.value : [];
   overview.errors = [
     ...(spatialResult.status === "rejected" ? ["Parameter spasial gagal dimuat."] : []),
-    ...(historyResult.status === "rejected" ? ["Ringkasan Flood gagal dimuat."] : []),
+    ...(historyResult.status === "rejected" ? ["Ringkasan histori banjir gagal dimuat."] : []),
   ];
   if (supported && historyResult.status === "fulfilled") {
     const total = statistics.reduce((sum, row) => sum + row.summary.total_events, 0);
@@ -133,11 +141,14 @@ export async function getWorkspaceOverview(regionIds: string[], from: string, to
       );
     }
     const fallbackNote = olderPeriod ? ` Tahun ${currentYear} belum memiliki catatan untuk wilayah ini, jadi ringkasan memakai tahun terakhir yang tercatat.` : "";
-    overview.summary = `${total.toLocaleString("id-ID")} kejadian tercatat untuk ${scope}.${fallbackNote} Penduduk terdampak/mengungsi merupakan akumulasi catatan kejadian dan dapat mencakup orang yang sama.`;
+    const scopeNote = hasSubRegency
+      ? " Data kejadian dan dampak ditampilkan pada tingkat kabupaten/kota induk karena pencatatan histori tersedia per kabupaten/kota; kerawanan, tutupan lahan, dan elevasi tetap mengikuti wilayah terpilih."
+      : "";
+    overview.summary = `${total.toLocaleString("id-ID")} kejadian tercatat untuk ${scope}.${fallbackNote}${scopeNote} Penduduk terdampak/mengungsi merupakan akumulasi catatan kejadian dan dapat mencakup orang yang sama.`;
   } else if (supported) {
-    overview.summary = "Ringkasan Flood gagal dimuat. Parameter spasial tetap tersedia jika berhasil dimuat.";
+    overview.summary = "Ringkasan histori banjir gagal dimuat. Parameter spasial tetap ditampilkan jika tersedia.";
   } else {
-    overview.summary = "Filter histori tersedia pada tingkat kabupaten/kota. Statistik kecamatan atau desa/kelurahan belum tersedia pada API Flood.";
+    overview.summary = "Data histori banjir tersedia pada tingkat kabupaten/kota. Pilih wilayah kabupaten/kota untuk melihat ringkasan kejadian.";
   }
   if (previousResult.status === "rejected") overview.summary += " Perbandingan tahun sebelumnya gagal dimuat.";
   if (spatialResult.status === "rejected") overview.summary += " Parameter spasial gagal dimuat.";

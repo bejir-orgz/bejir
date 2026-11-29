@@ -33,7 +33,16 @@ export function RainfallTable({ rows, error }: { rows: RainfallRow[]; error?: st
                 ? String(row.year)
                 : "—",
       },
-      { accessorKey: "region", header: ({ column }) => <SortHeader column={column} title="Kota/Kabupaten" /> },
+      {
+        accessorKey: "region",
+        header: ({ column }) => <SortHeader column={column} title="Wilayah" />,
+        cell: ({ row: { original: row } }) => (
+          <div className="flex flex-col">
+            <span className="font-medium text-neutral-900">{row.region}</span>
+            {row.parentRegion && <span className="text-xs text-neutral-500">{row.parentRegion}</span>}
+          </div>
+        ),
+      },
       {
         accessorKey: "classification",
         header: ({ column }) => <SortHeader column={column} title="Klasifikasi" />,

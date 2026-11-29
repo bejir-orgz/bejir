@@ -5,11 +5,14 @@ export const emptyHistoryFilters: HistoryFilters = { query: "", regionIds: [], f
 
 export function filterHistoryRows(rows: readonly FloodHistoryRow[], year: number, filters: HistoryFilters) {
   const query = filters.query.trim().toLocaleLowerCase("id-ID");
+  const regencyScope = [...new Set(filters.regionIds.map((id) => id.replace(/\/district:.*$/, "")))];
+  const districtScoped = hasDistrictSelection(filters.regionIds);
   return rows.filter((row) =>
-    (!hasDistrictSelection(filters.regionIds) || Boolean(row.district)) &&
     row.date.startsWith(`${year}-`) &&
-    matchesRegionFilter(filters.regionIds, row.region, row.district) &&
-    (!query || row.region.toLocaleLowerCase("id-ID").includes(query)) &&
+    (districtScoped && !row.district
+      ? matchesRegionFilter(regencyScope, row.region)
+      : matchesRegionFilter(filters.regionIds, row.region, row.district)) &&
+    (!query || row.region.toLocaleLowerCase("id-ID").includes(query) || (row.district?.toLocaleLowerCase("id-ID").includes(query) ?? false)) &&
     (!filters.floodTypes.length || (row.floodType !== null && filters.floodTypes.includes(row.floodType))) &&
     (!filters.from || row.date >= filters.from) &&
     (!filters.to || row.date <= filters.to)

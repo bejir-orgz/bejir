@@ -18,7 +18,7 @@ export function emptyAnalysisData(error?: string): AnalysisData {
       0: {
         metrics: [
           { id: "events", label: "Total Kejadian Banjir", value: "—", change: "—", trend: "increase" },
-          { id: "housesFlooded", label: "Total Rumah Terpendam", value: "—", change: "—", trend: "increase" },
+          { id: "housesFlooded", label: "Total Rumah Terendam", value: "—", change: "—", trend: "increase" },
           { id: "population", label: "Penduduk Terdampak", value: "—", change: "—", trend: "decrease" },
           { id: "average", label: "Rata-Rata Kejadian/Bulan", value: "—", change: "—", trend: "increase" },
         ],
