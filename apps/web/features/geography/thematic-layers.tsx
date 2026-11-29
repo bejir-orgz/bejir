@@ -5,7 +5,6 @@ import type { Map as LeafletMap } from "leaflet";
 import { isRegionSelected } from "../webgis/region-tree";
 import { landCoverColor } from "./land-cover-colors";
 import { classColors, classLabels } from "./aggregation";
-import { rainfallText, rainfallValue } from "../rainfall/coverage";
 import { thematicTooltipValue } from "../map/hover-tooltip";
 import type { ThematicCollection, ThematicProperties } from "./thematic-geometry";
 
@@ -15,7 +14,7 @@ const labels: Record<string, string> = { rainfall: "Parameter rata-rata hujan", 
 function color(id: string, row: ThematicProperties, range: [number, number]) {
   if (id === "susceptibility") return row.kelas_dominan_v2 == null ? "#a3a3a3" : classColors[row.kelas_dominan_v2 - 1] ?? "#a3a3a3";
   if (id === "land-cover") return landCoverColor(row.landcover_dominan);
-  const value = id === "dem" ? row.mean_elevasi_m : rainfallValue(row.district_id, row.mean_hujan_mm);
+  const value = id === "dem" ? row.mean_elevasi_m : row.mean_hujan_mm;
   if (value == null) return "#a3a3a3";
   const [min, max] = range;
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
@@ -70,8 +69,7 @@ export function ThematicLayers({ map, layerIds, regionIds, onStatus }: {
             const value = id === "susceptibility" ? classLabels[(row.kelas_dominan_v2 ?? 0) - 1] ?? "—"
               : id === "land-cover" ? row.landcover_dominan || "—"
                 : id === "dem" ? row.mean_elevasi_m == null ? "—" : row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " m"
-                  // Hujan punya rongga cakupan CHIRPS, jadi angkanya lewat satu tempat yang tahu soal itu.
-                  : rainfallText(row.district_id, row.mean_hujan_mm, "mm");
+                  : row.mean_hujan_mm == null ? "—" : row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " mm";
             const text = document.createElement("span");
             text.append(
               `Kecamatan ${row.district_name || row.district_id} · ${labels[id]}: `,

@@ -72,7 +72,6 @@ import {
   type SimulationStats,
   type TerrainPack,
 } from "@/features/simulation/terrain-pack";
-import { rainfallText, rainfallValue } from "@/features/rainfall/coverage";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 const thematicLabels: Record<string, string> = {
@@ -132,7 +131,7 @@ function thematicFillColor(id: string, row: ThematicProperties, range: [number, 
     return row.kelas_dominan_v2 == null ? "#a3a3a3" : classColors[row.kelas_dominan_v2 - 1] ?? "#a3a3a3";
   }
   if (id === "land-cover") return landCoverColor(row.landcover_dominan);
-  const value = id === "dem" ? row.mean_elevasi_m : rainfallValue(row.district_id, row.mean_hujan_mm);
+  const value = id === "dem" ? row.mean_elevasi_m : row.mean_hujan_mm;
   if (value == null) return "#a3a3a3";
   const [min, max] = range;
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
@@ -153,7 +152,9 @@ function thematicValueText(id: string, row: ThematicProperties): string {
       ? "-"
       : `${row.mean_elevasi_m.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mdpl`;
   }
-  return rainfallText(row.district_id, row.mean_hujan_mm, "mm/thn");
+  return row.mean_hujan_mm == null
+    ? "-"
+    : `${row.mean_hujan_mm.toLocaleString("id-ID", { maximumFractionDigits: 1 })} mm/thn`;
 }
 
 function isGeoJsonSource(source: unknown): source is GeoJSONSource {
