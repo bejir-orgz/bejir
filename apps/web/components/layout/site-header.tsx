@@ -37,7 +37,7 @@ export function SiteHeader() {
         <Button asChild className="hidden rounded-full sm:inline-flex"><Link href="/map">Buka WebGIS <IconArrowUpRight aria-hidden="true" /></Link></Button>
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="md:hidden" aria-label="Buka menu navigasi" onClick={(event) => {
+            <Button variant="outline" size="icon" className="size-11 md:hidden" aria-label="Buka menu navigasi" onClick={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               setMenuOrigin({
                 "--menu-origin-right": `${document.documentElement.clientWidth - rect.right + rect.width / 2}px`,
@@ -51,7 +51,7 @@ export function SiteHeader() {
             <div className="flex items-center justify-between gap-2">
               <SheetTitle><Image src="/images/sibajawa-logo.svg" alt="SIBAJAWA" width={151} height={35} unoptimized /></SheetTitle>
               <SheetClose asChild>
-                <Button variant="ghost" size="icon" className="size-10 shrink-0" aria-label="Tutup menu navigasi">
+                <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Tutup menu navigasi">
                   <IconX className="size-6" aria-hidden="true" />
                 </Button>
               </SheetClose>

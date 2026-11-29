@@ -29,26 +29,30 @@
   .gis-header .gis-nav-link { padding-inline: 10px; }
   .gis-header-actions { gap: 12px; padding-inline: 16px; }
 }
-@media (max-width: 999px) {
-  .gis-header { height: 112px; flex-wrap: wrap; }
-  .gis-brand { flex: 1; height: 64px; padding-left: 16px; min-width: 0; }
-  .gis-header-actions { flex: 0 1 320px; padding-inline: 12px; gap: 8px; }
-  .gis-header nav { order: 3; justify-content: space-between; gap: 4px; width: 100%; height: 48px; padding: 4px 8px; border-top: 1px solid var(--border); }
-  .gis-header .gis-nav-link { flex: 1; padding: 8px 12px; }
-}
-@media (max-width: 639px) {
-  .gis-header-actions { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 12px; gap: 6px; }
-  .gis-header .gis-home-link { padding-inline: 12px; }
-  .gis-navbar-search { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
-  .gis-navbar-search input { font-size: 12px; }
-  .gis-brand { flex: 0 0 auto; gap: 7px; padding-left: 12px; }
+@media (width < 1000px) {
+  .gis-header { height: 64px; }
+  .gis-header > nav, .gis-header .gis-home-link { display: none; }
+  .gis-brand { flex: 0 0 auto; min-width: 0; gap: 7px; padding-left: 12px; }
   .gis-brand-logo { width: 32px; height: 32px; }
   .gis-brand strong { font-size: 14px; }
-  .gis-brand small { font-size: 10px; }
-  .gis-header nav { gap: 2px; padding: 4px 6px; }
-  .gis-header .gis-nav-link { padding: 6px; }
-  .gis-header .gis-nav-active { padding-inline: 8px; }
+  .gis-header-actions { flex: 1; gap: 8px; padding-inline: 12px; }
+  .gis-navbar-search { flex: 0 1 320px; min-width: 0; height: 44px; padding-inline: 10px; }
+  .gis-navbar-search input { font-size: 16px; }
+  .gis-search-results { width: min(320px, calc(100vw - 72px)); max-height: min(280px, calc(100dvh - 80px)); }
+  .gis-search-results button { min-height: 44px; }
 }
-@media (max-width: 560px) {
+@media (width < 640px) {
   .gis-brand small { display: none; }
+  .gis-header-actions { padding-inline: 8px; }
+  .gis-navbar-search { flex: 1; }
+}
+@media (width < 380px) {
+  .gis-brand { gap: 6px; }
+  .gis-brand-logo { width: 28px; height: 28px; }
+  .gis-brand strong, .gis-search-results button { font-size: 13px; }
+  .gis-header-actions { gap: 6px; padding-right: 12px; }
+  .gis-navbar-search { padding-inline: 8px; }
+}
+@media (width < 1000px) and (height <= 480px) {
+  .gis-header { height: 56px; }
 }

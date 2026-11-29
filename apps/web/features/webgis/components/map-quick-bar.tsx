@@ -40,8 +40,8 @@ export function MapQuickBar({
       role="region"
       aria-label="Pilihan layer peta"
     >
-      <div className="pointer-events-auto flex h-12 max-w-full items-center rounded-r-2xl border border-l-0 border-border bg-card pr-1 pl-5">
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="gis-layer-options pointer-events-auto flex h-12 max-w-full items-center rounded-r-2xl border border-l-0 border-border bg-card pr-1 pl-5">
+        <div className="gis-layer-list flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {layers.map((layer) => {
             const active = selectedLayerIds.includes(layer.id);
             const button = (
@@ -50,7 +50,7 @@ export function MapQuickBar({
                 size="sm"
                 variant={active ? "default" : "ghost"}
                 aria-pressed={active}
-                className="h-9 rounded-xl px-3 text-sm! font-medium!"
+                className="gis-layer-button h-9 rounded-xl px-3 text-sm! font-medium!"
                 onClick={() => onChange({ layerIds: toggleSelection(selectedLayerIds, layer.id) })}
               >
                 {layer.label}
@@ -69,7 +69,7 @@ export function MapQuickBar({
                   <PopoverAnchor asChild>{button}</PopoverAnchor>
                   {active && (
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon-sm" title="Filter kategori titik evakuasi" aria-label="Filter kategori titik evakuasi">
+                      <Button type="button" variant="ghost" size="icon-sm" className="gis-layer-filter" title="Filter kategori titik evakuasi" aria-label="Filter kategori titik evakuasi">
                         <IconAdjustmentsHorizontal className="size-5" aria-hidden="true" />
                       </Button>
                     </PopoverTrigger>
@@ -116,7 +116,7 @@ export function MapQuickBar({
             type="button"
             variant="link"
             size="sm"
-            className="ml-1 text-red-500 no-underline hover:text-red-600 hover:no-underline"
+            className="gis-layer-reset ml-1 text-red-500 no-underline hover:text-red-600 hover:no-underline"
             aria-label="Reset pilihan layer"
             onClick={() => onChange({ layerIds: [] })}
           >

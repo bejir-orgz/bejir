@@ -349,7 +349,8 @@ export function MapLibreWorkspaceMap({
     () => layerIds.filter((id) => id in thematicLabels),
     [layerIds],
   );
-  const needsDistrictCollection = activeThematicIds.length > 0 || simulationOpen;
+  const simulationActive = simulationOpen || simTarget !== null;
+  const needsDistrictCollection = activeThematicIds.length > 0 || simulationActive;
   const riversEnabled = layerIds.includes("rivers");
 
   // 1) Initialize MapLibre GL JS with Natural 3D Terrain, Contours, Sky, and 3D Buildings.
@@ -398,7 +399,12 @@ export function MapLibreWorkspaceMap({
 
         instance.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
         const attribution = instance.getContainer().querySelector(".maplibregl-ctrl-attrib");
-        if (attribution) metadataRef.current?.append(attribution);
+        if (attribution) {
+          attribution.classList.add("maplibregl-compact");
+          attribution.classList.remove("maplibregl-compact-show");
+          attribution.removeAttribute("open");
+          metadataRef.current?.append(attribution);
+        }
         popupRef.current = new maplibregl.Popup({
           className: "sibajawa-map-popup",
           closeButton: false,
@@ -918,7 +924,7 @@ export function MapLibreWorkspaceMap({
   useEffect(() => {
     if (!needsDistrictCollection || thematicCollection) return;
     const controller = new AbortController();
-    const report = simulationOpen ? onSimStatus : onThematicStatus;
+    const report = simulationActive ? onSimStatus : onThematicStatus;
     report({ message: "Memuat batas 627 kecamatan Jawa Barat..." });
     fetch("/backend/web/spatial/layers", { signal: controller.signal })
       .then(async (res) => {
@@ -941,11 +947,11 @@ export function MapLibreWorkspaceMap({
       controller.abort();
       report(undefined);
     };
-  }, [needsDistrictCollection, thematicCollection, thematicAttempt, simulationOpen, onSimStatus, onThematicStatus]);
+  }, [needsDistrictCollection, thematicCollection, thematicAttempt, simulationActive, onSimStatus, onThematicStatus]);
 
   // 4) Load terrain & building PNG pack once when simulation opens.
   useEffect(() => {
-    if (!simulationOpen || pack) return;
+    if (!simulationActive || pack) return;
     let active = true;
     onSimStatus({ message: "Memuat data kontur DEM, lereng, dan bangunan 3D..." });
     loadTerrainPack()
@@ -966,7 +972,7 @@ export function MapLibreWorkspaceMap({
     return () => {
       active = false;
     };
-  }, [simulationOpen, pack, simAttempt, onSimStatus]);
+  }, [simulationActive, pack, simAttempt, onSimStatus]);
 
   // 5) Render Thematic Layers (DEM, Rainfall, Susceptibility, Land Cover) on 3D terrain.
   useEffect(() => {
@@ -1275,8 +1281,8 @@ export function MapLibreWorkspaceMap({
 
   // 8c) Dynamic 3D Sky & Lighting Atmosphere responding smoothly to simulation intensity.
   const simAtmosphere = useMemo(
-    () => resolveSimulationAtmosphere(simulationOpen && Boolean(simTarget), simMode, simParams),
-    [simulationOpen, simTarget, simMode, simParams],
+    () => resolveSimulationAtmosphere(Boolean(simTarget), simMode, simParams),
+    [simTarget, simMode, simParams],
   );
 
   useEffect(() => {
@@ -1319,7 +1325,7 @@ export function MapLibreWorkspaceMap({
 
   // 9) Resolve Simulation Target into Raster Mask + Stats.
   const resolvedSim = useMemo<{ region: SelectedSimRegion; geometries: (Polygon | MultiPolygon)[] } | null>(() => {
-    if (!simulationOpen || !thematicCollection || !pack || !simTarget) return null;
+    if (!thematicCollection || !pack || !simTarget) return null;
 
     const matching =
       simScope === "district" && simTarget.districtId !== null
@@ -1372,7 +1378,7 @@ export function MapLibreWorkspaceMap({
         raster,
       },
     };
-  }, [simulationOpen, thematicCollection, pack, simTarget, simScope, regencyNames]);
+  }, [thematicCollection, pack, simTarget, simScope, regencyNames]);
 
   useEffect(() => {
     onSimRegionResolved(resolvedSim ? resolvedSim.region : null);
@@ -1399,10 +1405,10 @@ export function MapLibreWorkspaceMap({
       hitSource.setData(simulationOpen && thematicCollection ? thematicCollection : emptyCollection);
     }
 
-    if (!simulationOpen || !resolvedSim) {
+    if (!resolvedSim) {
       if (isGeoJsonSource(outlineSource)) outlineSource.setData(emptyCollection);
       if (isGeoJsonSource(pointSource)) pointSource.setData(emptyCollection);
-      if (!simulationOpen) lastRegionKeyRef.current = null;
+      lastRegionKeyRef.current = null;
       return;
     }
 
@@ -1504,7 +1510,7 @@ export function MapLibreWorkspaceMap({
         pitch: is3d ? Math.min(map.getMaxPitch(), Math.max(42, map.getPitch())) : 0,
         duration: reduced ? 0 : 900,
       });
-      if (intent === "map" && evacuationEnabled && !simulationOpen && location.insideWestJava) {
+      if (intent === "map" && evacuationEnabled && !simulationActive && location.insideWestJava) {
         triggerEvacRouteRef.current?.(location.lng, location.lat);
       }
     }
@@ -1532,7 +1538,7 @@ export function MapLibreWorkspaceMap({
     userLocateRequest,
     is3d,
     evacuationEnabled,
-    simulationOpen,
+    simulationActive,
     thematicCollection,
     onSelectSimTarget,
   ]);
@@ -1551,7 +1557,7 @@ export function MapLibreWorkspaceMap({
       if (isGeoJsonSource(pSrc)) pSrc.setData(emptyCollection);
     };
 
-    if (!simulationOpen || !safeEvacRequestNonce || !pack || !resolvedSim) {
+    if (!safeEvacRequestNonce || !pack || !resolvedSim) {
       clearSafeGuide();
       onSafeEvacNoteChange(null);
       return;
@@ -1634,7 +1640,6 @@ export function MapLibreWorkspaceMap({
     };
   }, [
     mapReady,
-    simulationOpen,
     safeEvacRequestNonce,
     pack,
     resolvedSim,
@@ -1659,7 +1664,7 @@ export function MapLibreWorkspaceMap({
       window.requestAnimationFrame(() => canvasSource.pause());
     };
 
-    if (!simulationOpen || !pack || !resolvedSim) {
+    if (!pack || !resolvedSim) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       flushOnce();
       return;
@@ -1774,7 +1779,7 @@ export function MapLibreWorkspaceMap({
       window.cancelAnimationFrame(rafId);
       canvasSource.pause();
     };
-  }, [mapReady, simulationOpen, pack, resolvedSim, simMode, simParams, simPaused]);
+  }, [mapReady, pack, resolvedSim, simMode, simParams, simPaused]);
 
   // 13) Unified Map Click & Hover Tooltips (Simulation Region Picker OR Evacuation Routing).
   useEffect(() => {
@@ -1783,7 +1788,8 @@ export function MapLibreWorkspaceMap({
 
     const canvasEl = map.getCanvas();
     const prevCursor = canvasEl.style.cursor;
-    if (simulationOpen || evacuationEnabled) canvasEl.style.cursor = "crosshair";
+    const routingEnabled = evacuationEnabled && !simulationActive;
+    if (simulationOpen || routingEnabled) canvasEl.style.cursor = "crosshair";
 
     let routeController: AbortController | undefined;
     const clearRoute = () => {
@@ -1795,12 +1801,12 @@ export function MapLibreWorkspaceMap({
       if (isGeoJsonSource(pSrc)) pSrc.setData(emptyCollection);
     };
 
-    if (evacuationEnabled && !simulationOpen) {
+    if (routingEnabled) {
       onRouteStatus({
         message: "Mode Evakuasi aktif: klik titik mana saja pada peta untuk menghitung rute berkendara terdekat.",
       });
     } else {
-      clearRoute();
+      if (!simulationActive) clearRoute();
       onRouteStatus(undefined);
     }
 
@@ -1894,7 +1900,7 @@ export function MapLibreWorkspaceMap({
           }
         });
     };
-    triggerEvacRouteRef.current = evacuationEnabled && !simulationOpen ? triggerEvacRouteFrom : null;
+    triggerEvacRouteRef.current = routingEnabled ? triggerEvacRouteFrom : null;
 
     const handleClick = (event: MapMouseEvent) => {
       if (simulationOpen && thematicCollection) {
@@ -1912,12 +1918,14 @@ export function MapLibreWorkspaceMap({
         return;
       }
 
-      if (evacuationEnabled && !simulationOpen) {
+      if (routingEnabled) {
         triggerEvacRouteFrom(event.lngLat.lng, event.lngLat.lat);
+      } else if (!simulationOpen && window.matchMedia("(hover: none)").matches) {
+        showFeatureDetails(event);
       }
     };
 
-    const handleMouseMove = (event: MapMouseEvent) => {
+    const showFeatureDetails = (event: MapMouseEvent) => {
       const popup = popupRef.current;
       if (!popup) return;
       const queryLayers: string[] = [];
@@ -1951,7 +1959,7 @@ export function MapLibreWorkspaceMap({
           kind: "evacuation",
           name: typeof props.siteName === "string" ? props.siteName : "Lokasi evakuasi tanpa nama",
           rawCategory: typeof props.rawCategory === "string" ? props.rawCategory : "",
-          hint: !simulationOpen ? "Klik peta untuk rute terdekat" : undefined,
+          hint: routingEnabled ? "Klik peta untuk rute terdekat" : undefined,
         });
       } else if (first.layer.id === MAPLIBRE_IDS.riversLineLayer) {
         card = buildMapHoverCardElement({
@@ -1985,20 +1993,21 @@ export function MapLibreWorkspaceMap({
     };
 
     map.on("click", handleClick);
-    map.on("mousemove", handleMouseMove);
+    map.on("mousemove", showFeatureDetails);
     map.on("mouseout", handleMouseOut);
     return () => {
       triggerEvacRouteRef.current = null;
       routeController?.abort();
       canvasEl.style.cursor = prevCursor;
       map.off("click", handleClick);
-      map.off("mousemove", handleMouseMove);
+      map.off("mousemove", showFeatureDetails);
       map.off("mouseout", handleMouseOut);
       popupRef.current?.remove();
     };
   }, [
     mapReady,
     simulationOpen,
+    simulationActive,
     thematicCollection,
     evacuationEnabled,
     riversEnabled,
@@ -2139,11 +2148,11 @@ export function MapLibreWorkspaceMap({
         </g>
       </svg>
 
-      <div className="gis-map-settings pointer-events-none absolute right-4 bottom-4 left-4 z-2 flex items-end justify-between gap-2 max-sm:flex-wrap [transition:right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]">
-        <div className="flex min-w-0 items-end gap-2 max-sm:basis-full">
+      <div className="gis-map-settings gis-maplibre-settings pointer-events-none absolute right-4 bottom-4 left-4 z-2 flex items-end justify-between gap-2 [transition:right_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]">
+        <div className="gis-map-meta flex min-w-0 items-end gap-2">
           <div
             ref={metadataRef}
-            className="pointer-events-auto min-w-0 max-w-[35vw] shrink-0 text-xs wrap-anywhere [&_.maplibregl-ctrl]:m-0! [&_.maplibregl-compact-show]:pr-2! [&_.maplibregl-compact-show]:pl-7! [&_.maplibregl-ctrl-attrib-button]:right-auto! [&_.maplibregl-ctrl-attrib-button]:left-0!"
+            className="gis-map-attribution pointer-events-auto min-w-0 max-w-[35vw] shrink-0 text-xs [&_.maplibregl-ctrl]:m-0! [&_.maplibregl-compact-show]:pr-2! [&_.maplibregl-compact-show]:pl-7! [&_.maplibregl-ctrl-attrib-button]:right-auto! [&_.maplibregl-ctrl-attrib-button]:left-0!"
           />
           {dataStatus || !mapReady ? (
             <div className="gis-map-status pointer-events-auto flex min-h-9 w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-800" role="status">
@@ -2156,7 +2165,8 @@ export function MapLibreWorkspaceMap({
             </div>
           ) : null}
         </div>
-        <div className="absolute right-0 bottom-full mb-2 flex flex-col items-end gap-2">
+        <div className="gis-basemap-bar relative ml-auto flex min-w-0 max-w-full items-end">
+        <div className="gis-camera-controls absolute right-0 bottom-full mb-1.5 flex flex-col items-end gap-2">
         {Math.abs(bearing) > 2 && (
           <Button
             type="button"
@@ -2250,7 +2260,7 @@ export function MapLibreWorkspaceMap({
           </Button>
         </div>
 
-        <div className="pointer-events-auto flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-1.5" role="group" aria-label="Perspektif peta">
+        <div className="gis-perspective-controls pointer-events-auto flex flex-col gap-1.5 rounded-xl border border-neutral-200 bg-white p-1.5" role="group" aria-label="Perspektif peta">
           {[false, true].map((mode3d) => (
             <Button
               key={String(mode3d)}
@@ -2269,16 +2279,15 @@ export function MapLibreWorkspaceMap({
 
         </div>
 
-        <div className="ml-auto flex min-w-0 items-end gap-2">
         <div
           data-sim-open={simulationOpen}
-          className={`gis-3d-switcher pointer-events-auto inline-flex shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 ${
+          className={`gis-3d-switcher pointer-events-auto inline-flex max-w-full shrink-0 items-center rounded-xl border border-neutral-200 bg-white p-1 ${
             simulationOpen ? "max-[1279.01px]:hidden" : ""
           }`}
           role="group"
           aria-label="Peta dasar dan lapisan"
         >
-          <div className="hidden items-center gap-0.5 sm:inline-flex">
+          <div className="gis-basemap-overlays inline-flex items-center gap-0.5">
             <button
               type="button"
               aria-pressed={showContours}
@@ -2308,7 +2317,7 @@ export function MapLibreWorkspaceMap({
 
           <span className="mx-1.5 hidden h-4 w-px bg-neutral-200 sm:block" aria-hidden="true" />
 
-          <div ref={basemapGroupRef} className="relative inline-flex items-center gap-0.5" role="group" aria-label="Peta dasar">
+          <div ref={basemapGroupRef} className="gis-basemap-options relative inline-flex items-center gap-0.5" role="group" aria-label="Peta dasar">
             {basemapPill && (
               <span
                 aria-hidden="true"

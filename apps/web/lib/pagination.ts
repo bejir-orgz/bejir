@@ -1,8 +1,18 @@
-export function getPageItems(pageCount: number, pageIndex: number): (number | "ellipsis")[] {
+export function getPageItems(pageCount: number, pageIndex: number, compact = false): (number | "ellipsis")[] {
   if (pageCount <= 0) return [];
-  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index + 1);
-
   const current = Math.min(pageCount, Math.max(1, pageIndex + 1));
+
+  if (pageCount <= (compact ? 5 : 7)) {
+    return Array.from({ length: pageCount }, (_, index) => index + 1);
+  }
+
+  if (compact) {
+    const start = current <= 4 ? 2 : Math.min(pageCount - 3, current - 1);
+    return [1, start, start + 1, start + 2, pageCount].flatMap<number | "ellipsis">((page, index, pages) =>
+      index > 0 && page - pages[index - 1] > 1 ? ["ellipsis", page] : [page],
+    );
+  }
+
   const windowSize = 5;
 
   // Initial pages (1..5): show 1 2 3 4 5 ... pageCount

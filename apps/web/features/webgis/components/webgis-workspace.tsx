@@ -53,7 +53,7 @@ const leftTools = [
   { id: "legends", label: "Legenda", icon: IconListDetails, filledIcon: IconListDetailsFilled },
 ] as const;
 
-const floatingToolClassName = "pointer-events-auto rounded-2xl px-3 text-sm! max-[539px]:w-12 max-[539px]:p-0 max-[359px]:w-10";
+const floatingToolClassName = "gis-tool-button pointer-events-auto rounded-2xl px-3 text-sm! max-[679px]:size-11 max-[679px]:p-0";
 
 const narrowQuery = "(max-width: 999px)";
 function subscribeToWidth(callback: () => void) {
@@ -121,6 +121,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
     if (data.initialFilters.regionIds.length) setMapRegionIds(data.initialFilters.regionIds);
   }, [data.initialFilters.regionIds, setMapRegionIds]);
   const evacuationEnabled = filters.layerIds.includes("evacuation");
+  const simulationActive = simulationOpen || simTarget !== null;
   const evacuation = useEvacuationSites(evacuationEnabled);
   const filteredEvacuationSites = useMemo(
     () => filterEvacuationSitesByCategories(evacuation.sites, evacuationCategories),
@@ -139,6 +140,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const narrow = useSyncExternalStore(subscribeToWidth, getNarrowSnapshot, getServerSnapshot);
   const [panels, dispatch] = useReducer(panelReducer, data.initialFilters.regionIds.length ? { left: null, overview: true } : initialPanelState);
   const lastTrigger = useRef<HTMLButtonElement | null>(null);
+  const simulationTrigger = useRef<HTMLButtonElement>(null);
   const overviewPanel = useRef<HTMLDivElement>(null);
   const leftOpen = !simulationOpen && panels.left !== null;
   const overviewOpen = panels.overview && (!narrow || !leftOpen);
@@ -160,13 +162,20 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   function toggleLeft(panel: LeftPanel, trigger: HTMLButtonElement) {
     lastTrigger.current = trigger;
     if (panels.left !== panel) setSimulationOpen(false);
+    setLayersOpen(false);
     dispatch({ type: "toggle-left", panel, narrow });
   }
 
-  function toggleSimulation() {
+  function toggleSimulation(trigger: HTMLButtonElement) {
+    lastTrigger.current = trigger;
     const next = !simulationOpen;
-    if (next && panels.left !== null) {
-      dispatch({ type: "toggle-left", panel: panels.left, narrow });
+    if (next) {
+      setLayersOpen(false);
+      if (narrow) {
+        dispatch({ type: "close-all" });
+      } else if (panels.left !== null) {
+        dispatch({ type: "toggle-left", panel: panels.left, narrow });
+      }
     }
     setSimulationOpen(next);
     if (next && !simTarget) {
@@ -251,6 +260,8 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
       <a className="skip-link fixed z-50 top-2 left-4 [transform:translateY(-150%)] rounded-lg bg-[#2563eb] text-[white] p-[8px_16px] [&:focus]:[transform:translateY(0)]" href="#gis-main">Lewati ke peta</a>
       <WebgisHeader mapCanvas onRegionSelect={(region) => {
         updateFilters({ regionIds: [region.id] });
+        setSimulationOpen(false);
+        if (narrow) setLayersOpen(false);
         dispatch({ type: "show-overview" });
       }} />
       <main id="gis-main" style={{ "--sidebar-width": `min(${sidebarWidth}px, 480px, calc(100vw - 32px))` } as CSSProperties} className="gis-layout [--regions-width:var(--sidebar-width)] [--overview-width:456px] relative flex-1 min-h-0 isolate [&[data-left-open=false]]:[--regions-width:0px] [&[data-overview-open=true]_.gis-overview-trigger]:[transform:translateX(calc(-100%_+_1px))] [&[data-overview-open=true]_.gis-map-settings]:right-[calc(var(--overview-width)_+_16px)] [&[data-overview-open=true]_.gis-map-status]:right-[calc(var(--overview-width)_+_64px)] max-[999.01px]:[&[data-overview-open=true]_.gis-3d-switcher]:hidden min-[1000px]:max-[1199.01px]:[--overview-width:380px] max-[999.01px]:[--regions-width:0px] max-[999.01px]:[--overview-width:min(456px,calc(100%_-_56px))] max-[999.01px]:[&[data-left-open=true]_.gis-overview-toggle]:hidden max-[999.01px]:[&[data-overview-open=true]_.gis-left-toolbar]:hidden" data-left-open={leftOpen} data-overview-open={overviewOpen} onKeyDown={(event) => {
@@ -258,10 +269,12 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           event.preventDefault();
           if (simulationOpen) {
             setSimulationOpen(false);
+            simulationTrigger.current?.focus();
             return;
           }
           if (layersOpen) {
             setLayersOpen(false);
+            event.currentTarget.querySelector<HTMLButtonElement>('[aria-controls="gis-layers-panel"]')?.focus();
             return;
           }
           dispatch({ type: "close-all" });
@@ -299,7 +312,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
                 />
                 <EvacuationLayer map={map} sites={filteredEvacuationSites} enabled={evacuationEnabled} />
                 <BoundaryLayer map={map} regionIds={filters.regionIds} onStatus={setRegionStatus} />
-                <EvacuationRouting map={map} enabled={evacuationEnabled && !simulationOpen} onStatus={setRouteStatus} />
+                <EvacuationRouting map={map} enabled={evacuationEnabled && !simulationActive} onStatus={setRouteStatus} />
               </>
             )}
           </InteractiveMap>
@@ -336,10 +349,16 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
         )}
         <HydroSimulationPanel
           open={simulationOpen}
+          drawer={narrow}
+          onClose={() => {
+            setSimulationOpen(false);
+            simulationTrigger.current?.focus();
+          }}
           mode={simMode}
           scope={simScope}
           params={simParams}
           paused={simPaused}
+          hasTarget={simTarget !== null}
           selectedRegion={simRegion}
           stats={simStats}
           safeEvacNote={safeEvacNote}
@@ -363,6 +382,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           }}
           onResetRegion={() => {
             setSimTarget(null);
+            setSimPaused(false);
             setSimRegion(null);
             setSimStats(null);
             setSafeEvacRequestNonce(0);
@@ -370,7 +390,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           }}
         />
         <div
-          className={`gis-left-toolbar pointer-events-none absolute top-4 left-4 z-3 flex flex-wrap items-center gap-2 ${
+          className={`gis-left-toolbar pointer-events-none absolute top-4 left-4 z-3 flex items-center gap-2 ${
             overviewOpen ? "right-[calc(var(--overview-width)_+_56px)]" : "right-16"
           }`}
           role="group"
@@ -393,11 +413,12 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
                 onClick={(event) => toggleLeft(id, event.currentTarget)}
               >
                 <Icon className={`size-6 ${expanded && id === "regions" ? "[&>path:not(:first-of-type)]:stroke-primary" : ""}`} {...(expanded && id === "regions" ? { fill: "currentColor" } : {})} stroke={2} aria-hidden="true" />
-                <span className="max-[539px]:sr-only">{label}</span>
+                <span className="max-[679px]:sr-only">{label}</span>
               </Button>
             );
           })}
           <Button
+            ref={simulationTrigger}
             type="button"
             variant={simulationOpen ? "default" : "outline"}
             size="lg"
@@ -405,12 +426,12 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             title="Simulasi"
             aria-expanded={simulationOpen}
             aria-controls="gis-hydro-simulation-panel"
-            onClick={toggleSimulation}
+            onClick={(event) => toggleSimulation(event.currentTarget)}
           >
             <IconRipple className="size-6" aria-hidden="true" />
-            <span className="max-[539px]:sr-only">Simulasi</span>
+            <span className="max-[679px]:sr-only">Simulasi</span>
           </Button>
-          <div className={`flex min-w-0 flex-1 items-center ${layersOpen ? "min-w-[min(224px,100%)]" : ""}`}>
+          <div className="flex min-w-0 flex-1 items-center">
             <Button
               type="button"
               variant={layersOpen ? "default" : "outline"}
@@ -419,10 +440,18 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
               title="Layer"
               aria-expanded={layersOpen}
               aria-controls="gis-layers-panel"
-              onClick={() => setLayersOpen((prev) => !prev)}
+              onClick={(event) => {
+                lastTrigger.current = event.currentTarget;
+                if (!layersOpen) {
+                  setSimulationOpen(false);
+                  if (narrow) dispatch({ type: "close-all" });
+                  else if (panels.left !== null) dispatch({ type: "toggle-left", panel: panels.left, narrow });
+                }
+                setLayersOpen(!layersOpen);
+              }}
             >
               {layersOpen ? <IconStack3Filled className="size-6" aria-hidden="true" /> : <IconStackFront className="size-6" aria-hidden="true" />}
-              <span className="max-[539px]:sr-only">Layer</span>
+              <span className="max-[679px]:sr-only">Layer</span>
             </Button>
             <div
               id="gis-layers-panel"
@@ -440,13 +469,20 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             </div>
           </div>
         </div>
-        <div className="pointer-events-none absolute inset-x-4 top-18 bottom-[62px] z-2 [&_.gis-left]:pointer-events-auto [&_.gis-left]:rounded-2xl [&_.gis-left]:border [&_.gis-left]:border-border">
+        <div className="gis-left-panels pointer-events-none absolute inset-x-4 top-18 bottom-[62px] z-2 [&_.gis-left]:pointer-events-auto [&_.gis-left]:rounded-2xl [&_.gis-left]:border [&_.gis-left]:border-border">
           <RegionSidebar onWidthChange={setSidebarWidth} hidden={simulationOpen || panels.left !== "regions"} filters={filters} onChange={updateFilters} />
           <TimelineSidebar year={data.year} hidden={simulationOpen || panels.left !== "timeline"} filters={filters} onChange={updateFilters} />
           <LegendSidebar layers={data.layers} hidden={simulationOpen || panels.left !== "legends"} />
         </div>
         <div className="gis-overview-trigger absolute z-3 top-4 right-0 w-[var(--overview-width)] h-12 pointer-events-none [transform:translateX(0)] [transition:transform_var(--gis-slide-duration)_var(--gis-slide-easing)] motion-reduce:[transition:none]">
-          <Button variant="ghost" size="icon" className="gis-panel-toggle origin-right z-3 w-12 h-12 p-4 bg-[white] text-[var(--gis-blue)] gis-overview-toggle absolute top-0 right-0 rounded-[16px_0_0_16px] bg-[white] pointer-events-auto hover:bg-white dark:hover:bg-white hover:text-[var(--gis-blue)] focus-visible:ring-0" aria-label={overviewOpen ? "Tutup panel overview" : "Buka panel overview"} aria-expanded={overviewOpen} aria-controls="gis-overview-panel" onClick={(event) => { lastTrigger.current = event.currentTarget; dispatch({ type: "toggle-overview", narrow }); }}><OverviewIcon className={`size-6 ${overviewOpen ? "rotate-90" : "-rotate-90"}`} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" className="gis-panel-toggle origin-right z-3 w-12 h-12 p-4 bg-[white] text-[var(--gis-blue)] gis-overview-toggle absolute top-0 right-0 rounded-[16px_0_0_16px] bg-[white] pointer-events-auto hover:bg-white dark:hover:bg-white hover:text-[var(--gis-blue)] focus-visible:ring-0" aria-label={overviewOpen ? "Tutup panel overview" : "Buka panel overview"} aria-expanded={overviewOpen} aria-controls="gis-overview-panel" onClick={(event) => {
+            lastTrigger.current = event.currentTarget;
+            if (narrow) {
+              setSimulationOpen(false);
+              setLayersOpen(false);
+            }
+            dispatch({ type: "toggle-overview", narrow });
+          }}><OverviewIcon className={`size-6 ${overviewOpen ? "rotate-90" : "-rotate-90"}`} aria-hidden="true" /></Button>
         </div>
         <aside id="gis-overview-panel" hidden={!overviewOpen} className="gis-right [clip-path:inset(0_round_16px_0_0_16px)] [transform:translateX(0)] [transition:transform_var(--gis-slide-duration)_var(--gis-slide-easing),display_var(--gis-slide-duration)_allow-discrete] [&[hidden]]:hidden [&[hidden]]:[transform:translateX(100%)] starting:[&:not([hidden])]:[transform:translateX(100%)] absolute z-2 [inset:0_0_0_auto] w-[var(--overview-width)] border-0 rounded-[16px_0_0_16px] bg-[white] overflow-hidden py-4 pl-4 max-[999.01px]:bottom-6 [--sb-thumb-color:#8EC5FF] [--sb-size:5px] motion-reduce:[transition:none] [&:has(.gis-ai-tab[data-state=active])]:pb-4 [&:has(.gis-ai-tab[data-state=active])_.gis-overview-scroll_>_.gis-tabs]:min-h-full [&:has(.gis-ai-tab[data-state=active])_.gis-overview-scroll_>_.gis-tabs]:min-h-0 [&:has(.gis-ai-tab[data-state=active])_.gis-overview-scroll_>_.gis-data-note]:hidden [&:has(.gis-ai-tab[data-state=active])_.gis-panel-tabs]:shrink-0 [&:has(.gis-ai-tab[data-state=active])_.gis-panel-tabs]:sticky [&:has(.gis-ai-tab[data-state=active])_.gis-panel-tabs]:top-0 [&:has(.gis-ai-tab[data-state=active])_.gis-panel-tabs]:z-10" aria-label="Ringkasan dan asisten">
           <div ref={overviewPanel} className="gis-overview-scroll h-full overflow-y-auto pr-[calc(16px_-_var(--sb-size))] [scrollbar-gutter:stable]">

@@ -7,11 +7,12 @@ import type { AssistantChatRequest, RouteRequest } from "./schemas";
 interface Operation {
   parameters?: { name: string; in: string; schema: JsonSchema; required?: boolean }[];
   requestBody?: { content: { "application/json": { schema: JsonSchema } } };
-  responses: Record<string, { content?: { "application/json"?: { schema: JsonSchema } } }>;
+  responses: Record<string, { content?: { "application/json"?: { schema: JsonSchema }; "application/vnd.mapbox-vector-tile"?: object } }>;
 }
 
 const paths = contract.paths as Record<string, Record<string, Operation>>;
 const schemas = contract.components.schemas as Record<string, JsonSchema>;
+const vectorTileType = "application/vnd.mapbox-vector-tile";
 
 /**
  * Upstream detail text is never echoed; it has carried credentials before. A known
@@ -62,14 +63,22 @@ export async function proxyBackend(request: Request, path: string): Promise<Resp
     if (path === "/api/v1/assistant/chat" && body !== undefined) {
       body = await groundAssistantRequest(body as AssistantChatRequest);
     }
+    const acceptsVectorTile = Boolean(operation.responses["200"]?.content?.[vectorTileType]);
     const upstream = await fetchBackend(path + new URL(request.url).search, {
       method: request.method,
-      headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      headers: { Accept: acceptsVectorTile ? vectorTileType : "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store", signal: deadline(path, request.signal),
     });
     const replacement = upstreamFailure(path, upstream.status);
     if (replacement) return Response.json({ detail: replacement }, { status: upstream.status });
+    if (acceptsVectorTile && upstream.ok) {
+      if (upstream.headers.get("content-type")?.split(";")[0] !== vectorTileType) {
+        await upstream.body?.cancel();
+        return Response.json({ detail: "Format tile jaringan sungai tidak sesuai kontrak." }, { status: 502 });
+      }
+      return new Response(upstream.body, { status: upstream.status, headers: { "Content-Type": vectorTileType } });
+    }
     const result: unknown = await upstream.json();
     const schema = operation.responses[String(upstream.status)]?.content?.["application/json"]?.schema;
     if (schema && validateSchema(schema, result, schemas).length) {

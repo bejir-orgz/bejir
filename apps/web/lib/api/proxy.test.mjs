@@ -25,6 +25,9 @@ test("every documented operation is reachable with its request and response sche
       const path = template.replace(/\{[^}]+\}/g, "1");
       for (const [method, operation] of Object.entries(operations)) {
         const success = Object.keys(operation.responses).find((status) => status.startsWith("2"));
+        const tileType = "application/vnd.mapbox-vector-tile";
+        const isVectorTile = Boolean(operation.responses[success]?.content?.[tileType]);
+        const tile = Uint8Array.of(0x1a, 0x02, 0x78, 0x02);
         const schema = operation.responses[success]?.content?.["application/json"]?.schema ?? {};
         const result = example(schema);
         const bodySchema = operation.requestBody?.content?.["application/json"]?.schema;
@@ -34,6 +37,10 @@ test("every documented operation is reachable with its request and response sche
           }
           assert.equal(new URL(input).pathname, path);
           assert.equal(init.method.toLowerCase(), method);
+          if (isVectorTile) {
+            assert.equal(init.headers.Accept, tileType);
+            return new Response(tile, { status: Number(success), headers: { "Content-Type": tileType } });
+          }
           return Response.json(result, { status: Number(success) });
         };
         const response = await proxyBackend(new Request("http://localhost/api/backend" + path, {
@@ -42,7 +49,12 @@ test("every documented operation is reachable with its request and response sche
           body: bodySchema ? JSON.stringify(example(bodySchema)) : undefined,
         }), path);
         assert.equal(response.status, Number(success), method + " " + path);
-        assert.deepEqual(await response.json(), result);
+        if (isVectorTile) {
+          assert.equal(response.headers.get("content-type"), tileType);
+          assert.deepEqual(new Uint8Array(await response.arrayBuffer()), tile);
+        } else {
+          assert.deepEqual(await response.json(), result);
+        }
       }
     }
     for (const schema of Object.values(contract.components.schemas)) {

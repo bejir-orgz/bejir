@@ -86,6 +86,7 @@ export function MapSimulationLayer({
   const [collection, setCollection] = useState<ThematicCollection | null>(null);
   const [pack, setPack] = useState<TerrainPack | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const active = enabled || selectedTarget !== null;
 
   const regencyNames = useMemo(() => {
     const names = new Map<number, string>();
@@ -102,7 +103,7 @@ export function MapSimulationLayer({
   const lastRegionKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     if (collection && pack) return;
 
     const controller = new AbortController();
@@ -138,11 +139,11 @@ export function MapSimulationLayer({
       controller.abort();
       onStatus(undefined);
     };
-  }, [enabled, collection, pack, attempt, onStatus]);
+  }, [active, collection, pack, attempt, onStatus]);
 
   // Resolve the currently selected district or regency into a raster mask and geometry set.
   const resolved = useMemo<{ region: SelectedSimRegion; geometries: (Polygon | MultiPolygon)[] } | null>(() => {
-    if (!enabled || !collection || !pack || !selectedTarget) return null;
+    if (!collection || !pack || !selectedTarget) return null;
 
     const matching =
       scope === "district" && selectedTarget.districtId !== null
@@ -195,7 +196,7 @@ export function MapSimulationLayer({
         raster,
       },
     };
-  }, [enabled, collection, pack, selectedTarget, scope, regencyNames]);
+  }, [collection, pack, selectedTarget, scope, regencyNames]);
 
   useEffect(() => {
     onRegionResolved(resolved ? resolved.region : null);
@@ -321,7 +322,7 @@ export function MapSimulationLayer({
 
   // 2) Focus camera and highlight selected region boundary + clicked point marker.
   useEffect(() => {
-    if (!enabled || !resolved) return;
+    if (!resolved) return;
     let closed = false;
     let cleanup: (() => void) | undefined;
 
@@ -407,18 +408,18 @@ export function MapSimulationLayer({
       closed = true;
       cleanup?.();
     };
-  }, [map, enabled, resolved, mode]);
+  }, [map, resolved, mode]);
 
-  // Reset stored key when simulation closes so re-opening replays the rise animation.
+  // Resetting lets the same region start a new animation.
   useEffect(() => {
-    if (!enabled) {
+    if (!selectedTarget) {
       lastRegionKeyRef.current = null;
     }
-  }, [enabled]);
+  }, [selectedTarget]);
 
   // 3) Real-time GPU-blitted Canvas overlay for DEM flood inundation and slope landslide particles.
   useEffect(() => {
-    if (!enabled || !pack || !resolved) return;
+    if (!pack || !resolved) return;
 
     const pane = map.getPane("sim-canvas") || map.createPane("sim-canvas");
     pane.style.zIndex = "425";
@@ -584,11 +585,11 @@ export function MapSimulationLayer({
       if (displayCanvas.parentElement) displayCanvas.remove();
       void container;
     };
-  }, [map, enabled, pack, resolved, mode, params, paused]);
+  }, [map, pack, resolved, mode, params, paused]);
 
   // Draw dashed green guide to nearest safe evacuation site when requested in 2D Klasik mode.
   useEffect(() => {
-    if (!enabled || !safeEvacRequestNonce || !pack || !resolved) {
+    if (!safeEvacRequestNonce || !pack || !resolved) {
       onSafeEvacNoteChange(null);
       return;
     }
@@ -664,7 +665,7 @@ export function MapSimulationLayer({
       controller.abort();
       cleanup?.();
     };
-  }, [map, enabled, safeEvacRequestNonce, pack, resolved, mode, params, evacuationSites, onSafeEvacNoteChange]);
+  }, [map, safeEvacRequestNonce, pack, resolved, mode, params, evacuationSites, onSafeEvacNoteChange]);
 
   return null;
 }

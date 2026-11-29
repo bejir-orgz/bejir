@@ -1,44 +1,14 @@
-# WebGIS live data and display artifacts
+# WebGIS live data and caching
 
-Administrative metadata is loaded from `/api/v1/geography/catalog` and facility
-counts from `/api/v1/flood/impacts`. Both are deployed on the configured public API.
-The web does not fall back to saved catalog or facility snapshots. Failed API
-requests produce unavailable/error states instead of dummy or historical backup data.
+The Next.js server needs access to `BEJIR_API_URL`. The geography catalog,
+affected facilities, and district geometry come from live endpoints. A fresh
+deployment needs no generated catalog, boundaries, facilities, or river files.
 
-## Required display artifacts
-
-Two generated files remain active inputs for map performance, not backups:
-
-| File | Purpose | Refresh |
-| --- | --- | --- |
-| boundaries.json | Validated, simplified administrative outlines for map selection and thematic layers | After administrative geometry changes |
-| rivers.json | River display geometry, bounding boxes and exact district intersections | After river/geography imports |
-
-Do not delete these active inputs without replacing their map-serving path.
-The web never downloads all raw polygons or 100K+ river geometries into the browser.
-River requests filter the prepared data by viewport and region and bound feature counts.
-
-From `apps/web`, using Node.js 24 and the configured API origin:
-
-```powershell
-npm run prepare:data
-npm run prepare:rivers
-```
-
-`prepare:data` now prepares boundaries only. `prepare:rivers` gets its catalog
-from the live metadata endpoint; it no longer needs a saved catalog file.
-Both scripts validate source data and publish output atomically. Each artifact
-records API origin and `prepared_at`; preparation time is not the observation period.
-`rivers-preparation/` contains resumable build intermediates, not runtime data.
-It may be removed after `rivers.json` has been validated and published.
-
-For deployment, place the two files in `data/processed/web` or configure the
-server-only `BEJIR_PREPARED_DATA_DIR`. Next.js tracing includes only these active
-artifacts and excludes river build checkpoints. The directory remains ignored by Git.
-Never commit large raw datasets or `.env` files.
-
-Missing artifacts cause an explicit map-layer error. They are never replaced
-with empty or dummy geometry. The API host must be reachable from the web server.
+The thematic map layers join simplified administrative boundaries to district
+parameters on the Next.js server. Selected outlines use Geography detail endpoints.
+The river map uses [vector tiles](../api/river-tiles.md) with a bounded GeoJSON
+viewport fallback. River summary responses cache the live segment counts for one
+hour. Failed requests surface as unavailable data.
 
 ## Monthly rainfall
 

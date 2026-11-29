@@ -440,12 +440,213 @@
         }
       }
     },
+    "/api/v1/geography/boundaries": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "summary": "Get Boundaries",
+        "description": "Serve simplified administrative geometry for a viewport.\n\nThis avoids shipping the full district or village boundary set to the\nbrowser. Geometry is generalized after projection to EPSG:3857 so the\ntolerance is expressed in metres, then returned as EPSG:4326 GeoJSON.",
+        "operationId": "get_boundaries_api_v1_geography_boundaries_get",
+        "parameters": [
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "district",
+                "village"
+              ],
+              "type": "string",
+              "default": "district",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "minx,miny,maxx,maxy dalam EPSG:4326",
+              "title": "Bbox"
+            },
+            "description": "minx,miny,maxx,maxy dalam EPSG:4326"
+          },
+          {
+            "name": "simplify_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 0,
+              "default": 100,
+              "title": "Simplify M"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 2000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rivers/tiles/{z}/{x}/{y}.mvt": {
+      "get": {
+        "tags": [
+          "Rivers"
+        ],
+        "summary": "Get River Tile",
+        "description": "PostGIS vector tile, clipped to the selected West Java administrative areas.",
+        "operationId": "get_river_tile_api_v1_rivers_tiles__z___x___y__mvt_get",
+        "parameters": [
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 14,
+              "minimum": 4,
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Y"
+            }
+          },
+          {
+            "name": "regency_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 2147483647,
+                "exclusiveMinimum": 0
+              },
+              "maxItems": 27,
+              "default": [],
+              "title": "Regency Id"
+            }
+          },
+          {
+            "name": "district_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 2147483647,
+                "exclusiveMinimum": 0
+              },
+              "maxItems": 1000,
+              "default": [],
+              "title": "District Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.mapbox-vector-tile": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rivers/summary": {
+      "get": {
+        "tags": [
+          "Rivers"
+        ],
+        "summary": "Get River Summary",
+        "description": "Jumlah segmen sungai per kabupaten/kota, tanpa geometri.\n\nSatu baris untuk setiap kabupaten/kota. Angka memakai irisan batas asli\n(bukan bounding box) dan konsisten dengan `total` pada\n`GET /rivers?regency_id=`.",
+        "operationId": "get_river_summary_api_v1_rivers_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RiverRegencySummary"
+                  },
+                  "type": "array",
+                  "title": "Response Get River Summary Api V1 Rivers Summary Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/rivers": {
       "get": {
         "tags": [
           "Rivers"
         ],
         "summary": "Get Rivers",
+        "description": "Daftar segmen sungai. Dengan `bbox`, endpoint ini melayani layer peta per\nviewport sehingga 114.304 baris tidak perlu diunduh sekaligus.\n\nFormat `geom` tidak seragam dalam satu halaman: sumber `core.rivers`\nbertipe MULTILINESTRINGZ, tetapi generalisasi `simplify_m` mengubah\nMultiLineString satu bagian menjadi LineString. Jadi `geom` dapat berupa\n`LineString` atau `MultiLineString`, dan koordinatnya membawa nilai Z.\nKlien wajib menerima kedua tipe geometri. Tanpa generalisasi (tanpa `bbox`\natau `simplify_m=0`) hasilnya selalu `MultiLineString`.\n\nFilter `regency_id`/`district_id` memakai irisan geometri batas asli, bukan\nbounding box, sehingga sungai di luar wilayah tidak ikut terhitung.\n`district_id` dapat diulang (maksimum 100) dan hasilnya adalah gabungan\nsemua kecamatan yang dipilih. Hasil diurutkan `shape_length` menurun (lalu\n`id`) agar halaman yang terpotong menampilkan sungai terbesar lebih dulu.",
         "operationId": "get_rivers_api_v1_rivers_get",
         "parameters": [
           {
@@ -500,12 +701,86 @@
             }
           },
           {
+            "name": "regency_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hanya sungai yang beririsan dengan batas kabupaten/kota ini (bukan bounding box).",
+              "title": "Regency Id"
+            },
+            "description": "Hanya sungai yang beririsan dengan batas kabupaten/kota ini (bukan bounding box)."
+          },
+          {
+            "name": "district_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "maxItems": 100,
+              "description": "Hanya sungai yang beririsan dengan batas kecamatan ini (bukan bounding box). Dapat diulang untuk banyak kecamatan, maksimum 100.",
+              "default": [],
+              "title": "District Id"
+            },
+            "description": "Hanya sungai yang beririsan dengan batas kecamatan ini (bukan bounding box). Dapat diulang untuk banyak kecamatan, maksimum 100."
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "minx,miny,maxx,maxy dalam EPSG:4326; hanya sungai yang beririsan dengan viewport ini yang dikembalikan.",
+              "title": "Bbox"
+            },
+            "description": "minx,miny,maxx,maxy dalam EPSG:4326; hanya sungai yang beririsan dengan viewport ini yang dikembalikan."
+          },
+          {
+            "name": "simplify_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Toleransi generalisasi dalam meter (EPSG:3857). Default 100 ketika bbox diberikan, tanpa generalisasi tanpa bbox.",
+              "title": "Simplify M"
+            },
+            "description": "Toleransi generalisasi dalam meter (EPSG:3857). Default 100 ketika bbox diberikan, tanpa generalisasi tanpa bbox."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 1000,
+              "maximum": 5000,
               "minimum": 1,
               "default": 100,
               "title": "Limit"
@@ -871,7 +1146,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/FloodEventListResponse"
+                }
               }
             }
           },
@@ -1209,6 +1486,96 @@
                     "$ref": "#/components/schemas/RegencyRainfallClassificationResponse"
                   },
                   "title": "Response Get Regency Rainfall Classification Api V1 Spatial Analysis Regency Rainfall Classification Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spatial-analysis/regency-rainfall-monthly": {
+      "get": {
+        "tags": [
+          "Spatial Analysis"
+        ],
+        "summary": "Get Regency Rainfall Monthly",
+        "operationId": "get_regency_rainfall_monthly_api_v1_spatial_analysis_regency_rainfall_monthly_get",
+        "parameters": [
+          {
+            "name": "regency_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Regency Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1900
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 12,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegencyRainfallMonthlyResponse"
+                  },
+                  "title": "Response Get Regency Rainfall Monthly Api V1 Spatial Analysis Regency Rainfall Monthly Get"
                 }
               }
             }
@@ -1575,7 +1942,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 100,
+              "maximum": 1000,
               "minimum": 1,
               "default": 20,
               "title": "Limit"
@@ -2278,6 +2645,182 @@
         ],
         "title": "FacilityTotals"
       },
+      "FloodEventListItemResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "event_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Datetime"
+          },
+          "regency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regency Code"
+          },
+          "regency_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regency Id"
+          },
+          "event_type_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type Code"
+          },
+          "event_type_id": {
+            "type": "integer",
+            "title": "Event Type Id"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/FloodEventTypeResponse"
+          },
+          "event_count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Count"
+          },
+          "houses_flooded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Houses Flooded"
+          },
+          "fatalities": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fatalities"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type_id",
+          "event_type"
+        ],
+        "title": "FloodEventListItemResponse"
+      },
+      "FloodEventListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FloodEventListItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "FloodEventListResponse"
+      },
+      "FloodEventTypeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "code": {
+            "type": "integer",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "FloodEventTypeResponse"
+      },
       "FloodImpactTotals": {
         "properties": {
           "fatalities": {
@@ -2579,6 +3122,140 @@
           "regency_id"
         ],
         "title": "RegencyRainfallClassificationResponse"
+      },
+      "RegencyRainfallMonthlyResponse": {
+        "properties": {
+          "regency_id": {
+            "type": "integer",
+            "title": "Regency Id"
+          },
+          "regency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regency Code"
+          },
+          "regency_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regency Name"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "n_kec": {
+            "type": "integer",
+            "title": "N Kec"
+          },
+          "n_kec_berdata": {
+            "type": "integer",
+            "title": "N Kec Berdata"
+          },
+          "hujan_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hujan Mm"
+          },
+          "min_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Mm"
+          },
+          "maks_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maks Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regency_id",
+          "month",
+          "n_kec",
+          "n_kec_berdata"
+        ],
+        "title": "RegencyRainfallMonthlyResponse"
+      },
+      "RiverRegencySummary": {
+        "properties": {
+          "regency_id": {
+            "type": "integer",
+            "title": "Regency Id"
+          },
+          "regency_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regency Name"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regency_id",
+          "total"
+        ],
+        "title": "RiverRegencySummary"
       },
       "RouteRequest": {
         "properties": {

@@ -9,6 +9,7 @@ import {
   IconPlayerPause,
   IconPlayerPlay,
   IconRoute,
+  IconX,
 } from "@tabler/icons-react";
 import { useReducedMotion } from "framer-motion";
 import { RadioGroup } from "radix-ui";
@@ -52,9 +53,11 @@ function formatCompactPopulation(count: number): string {
 
 export function HydroSimulationPanel({
   open,
+  drawer,
   mode,
   params,
   paused,
+  hasTarget,
   selectedRegion,
   stats,
   safeEvacNote,
@@ -67,12 +70,15 @@ export function HydroSimulationPanel({
   onFindSafeEvac,
   onPickExample,
   onResetRegion,
+  onClose,
 }: {
   open: boolean;
+  drawer: boolean;
   mode: SimulationMode;
   scope: SimulationScope;
   params: SimulationParams;
   paused: boolean;
+  hasTarget: boolean;
   selectedRegion: SelectedSimRegion | null;
   stats: SimulationStats | null;
   safeEvacNote: string | null;
@@ -85,6 +91,7 @@ export function HydroSimulationPanel({
   onFindSafeEvac: () => void;
   onPickExample: (regencyId: number, districtId: number | null) => void;
   onResetRegion: () => void;
+  onClose: () => void;
 }) {
   const reduced = useReducedMotion();
   const { tree, toMapIds } = useRegionSelection();
@@ -152,10 +159,11 @@ export function HydroSimulationPanel({
       data-hidden={!open}
       aria-hidden={!open}
       inert={!open}
-      className={`gis-sim-panel gis-popover @container absolute z-2 flex flex-col overflow-hidden rounded-2xl border border-border bg-card py-4 pr-4 text-card-foreground [--sb-size:5px] [--sb-thumb-color:#8EC5FF] min-[1000px]:top-18 min-[1000px]:left-4 min-[1000px]:w-[min(392px,calc(100vw-32px))] min-[1000px]:max-h-[calc(100%-134px)] max-[999.01px]:inset-x-3 max-[999.01px]:bottom-3 max-[999.01px]:mx-auto max-[999.01px]:max-h-[68dvh] max-[999.01px]:max-w-[580px] ${
-        regionMenuOpen && !selectedRegion ? "min-[1000px]:h-[calc(100%-134px)] max-[999.01px]:h-[68dvh]" : ""
+      className={`gis-sim-panel gis-popover @container absolute z-2 flex flex-col overflow-hidden rounded-2xl border border-border bg-card py-4 pr-4 text-card-foreground [--sb-size:5px] [--sb-thumb-color:#8EC5FF] min-[1000px]:top-18 min-[1000px]:left-4 min-[1000px]:w-[min(392px,calc(100vw-32px))] min-[1000px]:max-h-[calc(100%-134px)] ${
+        regionMenuOpen && !selectedRegion ? "min-[1000px]:h-[calc(100%-134px)] max-[999px]:h-full" : ""
       }`}
     >
+      <div aria-hidden="true" className="gis-sim-grip mb-2 h-1 w-10 shrink-0 self-center rounded-full bg-neutral-300 min-[1000px]:hidden" />
       <div ref={setPanelViewport} className="min-h-0 grow overflow-y-auto overscroll-contain pl-[calc(16px_-_var(--sb-size))] [scrollbar-gutter:stable] [direction:rtl]">
       <div dir="ltr" className="flex flex-col gap-4">
       <header className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1">
@@ -181,7 +189,7 @@ export function HydroSimulationPanel({
               )}
             </Button>
           )}
-          {selectedRegion && (
+          {hasTarget && (
             <Button
               type="button"
               variant="link"
@@ -193,6 +201,9 @@ export function HydroSimulationPanel({
               Reset
             </Button>
           )}
+          <Button type="button" variant="ghost" size="icon-sm" className="size-11 text-neutral-600 min-[1000px]:hidden" aria-label="Tutup simulasi" onClick={() => { setRegionMenuOpen(false); onClose(); }}>
+            <IconX className="size-5" aria-hidden="true" />
+          </Button>
         </div>
         <p id="gis-sim-description" className="col-span-full text-xs text-neutral-600">
           Model edukatif berbasis elevasi dan lereng. Hasil berupa estimasi.
@@ -247,7 +258,8 @@ export function HydroSimulationPanel({
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              avoidCollisions={false}
+              side={drawer ? "top" : "bottom"}
+              avoidCollisions={drawer}
               collisionBoundary={panelViewport ?? undefined}
               className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw_-_32px)] rounded-2xl border-0 bg-transparent p-0"
             >
