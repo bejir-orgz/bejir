@@ -88,16 +88,22 @@ class RiverRepository:
     ) -> dict:
         segments = select(River.id, River.name, River.river_type)
         if location_filter is not None:
-            # Transform the small boundary set, keeping the river geometry index usable.
-            matching_boundary = (
-                select(District.id)
+            # Drive the spatial predicate from the few matching boundaries so
+            # the rivers GIST index is used. A correlated EXISTS ran the
+            # boundary test once per river (114k times) and timed out.
+            segments = (
+                segments
+                .join(
+                    District,
+                    func.ST_Intersects(
+                        River.geom,
+                        func.ST_Transform(District.geom, 3857),
+                    ),
+                )
                 .join(Regency, Regency.id == District.regency_id)
                 .where(location_filter)
-                .where(func.ST_Intersects(River.geom, func.ST_Transform(District.geom, 3857)))
-                .correlate(River)
-                .exists()
+                .distinct()
             )
-            segments = segments.where(matching_boundary)
         scoped = segments.subquery()
         total = db.scalar(select(func.count()).select_from(scoped)) or 0
         groups = db.execute(

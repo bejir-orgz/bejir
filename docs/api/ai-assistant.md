@@ -36,7 +36,8 @@ The last message must be from the user. Up to five sources are accepted. Availab
 - `rivers`: segment count and up to eight largest name/type groups from `core.rivers`.
   Names of districts/regencies in the latest question scope segments using PostGIS
   `ST_Intersects`; boundaries are transformed from EPSG:4326 to the river source
-  CRS EPSG:3857. `EXISTS` counts a cross-boundary segment only once. No geometries
+  CRS EPSG:3857. The boundary filter is an index-friendly semi-join whose
+  `DISTINCT` counts a cross-boundary segment only once. No geometries
   or length estimates are sent to the model. Counts represent records/segments,
   not unique named rivers; null names remain unknown. The groups are a sample,
   not a complete list. Without a recognized location, coverage is explicitly

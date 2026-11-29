@@ -55,7 +55,11 @@ def test_river_context_scope_and_cross_boundary_deduplication(river_db, question
     assert len(queries) == 3  # location names, count, bounded groups
     assert not any("ST_As" in query for query in queries)
     if coverage == "mentioned_regions":
-        assert "EXISTS" in queries[1] and "ST_Intersects(core.rivers.geom, ST_Transform(core.districts.geom" in queries[1]
+        # The boundary filter must drive a semi-join (index-friendly), not a
+        # correlated EXISTS executed once per river.
+        assert "JOIN core.districts" in queries[1]
+        assert "DISTINCT" in queries[1]
+        assert "ST_Intersects(core.rivers.geom, ST_Transform(core.districts.geom" in queries[1]
     if count == 2:
         assert any(group["name"] is None for group in result["top_name_type_groups"])
 
