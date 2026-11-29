@@ -95,7 +95,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   const [layersOpen, setLayersOpen] = useState(false);
   const [simMode, setSimMode] = useState<SimulationMode>("flood");
   const [simScope, setSimScope] = useState<SimulationScope>("district");
-  const [simPaused, setSimPaused] = useState(false);
   const [simParams, setSimParams] = useState<SimulationParams>({
     waterRiseM: 3.5,
     triggerRainMmDay: 140,
@@ -150,6 +149,13 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
   function updateFilters(patch: Partial<WorkspaceFilters>) {
     const next = { ...filters, ...patch };
     setFilters(next);
+    if (patch.layerIds?.includes("evacuation") && !filters.layerIds.includes("evacuation") && userLocation?.insideWestJava) {
+      if (locationTimerRef.current !== null) {
+        window.clearTimeout(locationTimerRef.current);
+        locationTimerRef.current = null;
+      }
+      setLocationStatus(undefined);
+    }
     if (patch.regionIds) {
       setMapRegionIds(patch.regionIds);
       const query = new URLSearchParams();
@@ -300,7 +306,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
                   mode={simMode}
                   scope={simScope}
                   params={simParams}
-                  paused={simPaused}
                   selectedTarget={simTarget}
                   evacuationSites={filteredEvacuationSites}
                   safeEvacRequestNonce={safeEvacRequestNonce}
@@ -312,7 +317,7 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
                 />
                 <EvacuationLayer map={map} sites={filteredEvacuationSites} enabled={evacuationEnabled} />
                 <BoundaryLayer map={map} regionIds={filters.regionIds} onStatus={setRegionStatus} />
-                <EvacuationRouting map={map} enabled={evacuationEnabled && !simulationActive} onStatus={setRouteStatus} />
+                <EvacuationRouting map={map} enabled={evacuationEnabled && !simulationActive} userLocation={userLocation} onStatus={setRouteStatus} />
               </>
             )}
           </InteractiveMap>
@@ -328,7 +333,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             simMode={simMode}
             simScope={simScope}
             simParams={simParams}
-            simPaused={simPaused}
             simTarget={simTarget}
             userLocation={userLocation}
             userLocateRequest={userLocateRequest}
@@ -357,7 +361,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           mode={simMode}
           scope={simScope}
           params={simParams}
-          paused={simPaused}
           hasTarget={simTarget !== null}
           selectedRegion={simRegion}
           stats={simStats}
@@ -373,7 +376,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
             setSafeEvacNote(null);
           }}
           onParamsChange={(patch) => setSimParams((prev) => ({ ...prev, ...patch }))}
-          onTogglePause={() => setSimPaused((prev) => !prev)}
           onFindSafeEvac={handleFindSafeEvac}
           onPickExample={(regencyId, districtId) => {
             setSafeEvacNote(null);
@@ -382,7 +384,6 @@ export function WebgisWorkspace({ data, onFiltersChange }: WorkspaceProps) {
           }}
           onResetRegion={() => {
             setSimTarget(null);
-            setSimPaused(false);
             setSimRegion(null);
             setSimStats(null);
             setSafeEvacRequestNonce(0);

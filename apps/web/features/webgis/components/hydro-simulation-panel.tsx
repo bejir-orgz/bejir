@@ -6,12 +6,9 @@ import {
   IconCurrentLocation,
   IconLoader2,
   IconMap,
-  IconPlayerPause,
-  IconPlayerPlay,
   IconRoute,
   IconX,
 } from "@tabler/icons-react";
-import { useReducedMotion } from "framer-motion";
 import { RadioGroup } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -56,7 +53,6 @@ export function HydroSimulationPanel({
   drawer,
   mode,
   params,
-  paused,
   hasTarget,
   selectedRegion,
   stats,
@@ -66,7 +62,6 @@ export function HydroSimulationPanel({
   onModeChange,
   onScopeChange,
   onParamsChange,
-  onTogglePause,
   onFindSafeEvac,
   onPickExample,
   onResetRegion,
@@ -77,7 +72,6 @@ export function HydroSimulationPanel({
   mode: SimulationMode;
   scope: SimulationScope;
   params: SimulationParams;
-  paused: boolean;
   hasTarget: boolean;
   selectedRegion: SelectedSimRegion | null;
   stats: SimulationStats | null;
@@ -87,13 +81,11 @@ export function HydroSimulationPanel({
   onModeChange: (mode: SimulationMode) => void;
   onScopeChange: (scope: SimulationScope) => void;
   onParamsChange: (patch: Partial<SimulationParams>) => void;
-  onTogglePause: () => void;
   onFindSafeEvac: () => void;
   onPickExample: (regencyId: number, districtId: number | null) => void;
   onResetRegion: () => void;
   onClose: () => void;
 }) {
-  const reduced = useReducedMotion();
   const { tree, toMapIds } = useRegionSelection();
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
   const [panelViewport, setPanelViewport] = useState<HTMLDivElement | null>(null);
@@ -171,24 +163,6 @@ export function HydroSimulationPanel({
           Simulasi Peta
         </h2>
         <div className="flex min-h-8 shrink-0 items-center gap-1">
-          {!reduced && selectedRegion && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-neutral-600"
-              aria-pressed={paused}
-              aria-label={paused ? "Putar animasi simulasi" : "Jeda animasi simulasi"}
-              title={paused ? "Putar animasi" : "Jeda animasi"}
-              onClick={onTogglePause}
-            >
-              {paused ? (
-                <IconPlayerPlay className="size-4" aria-hidden="true" />
-              ) : (
-                <IconPlayerPause className="size-4" aria-hidden="true" />
-              )}
-            </Button>
-          )}
           {hasTarget && (
             <Button
               type="button"

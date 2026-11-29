@@ -24,6 +24,7 @@ import { westJavaBasemap } from "../basemap";
 import { westJavaBoundary, westJavaBoundaryColor, westJavaBoundaryWidth } from "../west-java-boundary";
 import {
   buildAccuracyCirclePolygon,
+  getAutoEvacuationOrigin,
   type UserLocateRequest,
   type UserLocation,
 } from "../user-location";
@@ -241,7 +242,6 @@ export function MapLibreWorkspaceMap({
   simMode,
   simScope,
   simParams,
-  simPaused,
   simTarget,
   userLocation,
   userLocateRequest,
@@ -269,7 +269,6 @@ export function MapLibreWorkspaceMap({
   simMode: SimulationMode;
   simScope: SimulationScope;
   simParams: SimulationParams;
-  simPaused: boolean;
   simTarget: { regencyId: number; districtId: number | null; point: { lat: number; lng: number } | null } | null;
   userLocation?: UserLocation | null;
   userLocateRequest?: UserLocateRequest | null;
@@ -1510,8 +1509,9 @@ export function MapLibreWorkspaceMap({
         pitch: is3d ? Math.min(map.getMaxPitch(), Math.max(42, map.getPitch())) : 0,
         duration: reduced ? 0 : 900,
       });
-      if (intent === "map" && evacuationEnabled && !simulationActive && location.insideWestJava) {
-        triggerEvacRouteRef.current?.(location.lng, location.lat);
+      const autoOrigin = intent === "map" ? getAutoEvacuationOrigin(location, evacuationEnabled, simulationActive) : null;
+      if (autoOrigin) {
+        triggerEvacRouteRef.current?.(autoOrigin.lng, autoOrigin.lat);
       }
     }
 
@@ -1679,7 +1679,7 @@ export function MapLibreWorkspaceMap({
     const seeds: DebrisSeed[] = [];
     const particles: DebrisParticle[] = [];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const animateMotion = !reduced && !simPaused;
+    const animateMotion = !reduced;
 
     const spawnParticle = (seedIdx: number): DebrisParticle => {
       const seed = seeds[seedIdx % seeds.length];
@@ -1779,7 +1779,7 @@ export function MapLibreWorkspaceMap({
       window.cancelAnimationFrame(rafId);
       canvasSource.pause();
     };
-  }, [mapReady, pack, resolvedSim, simMode, simParams, simPaused]);
+  }, [mapReady, pack, resolvedSim, simMode, simParams]);
 
   // 13) Unified Map Click & Hover Tooltips (Simulation Region Picker OR Evacuation Routing).
   useEffect(() => {
@@ -2016,6 +2016,13 @@ export function MapLibreWorkspaceMap({
     onRouteStatus,
   ]);
 
+  // Auto-calculate evacuation route immediately when the layer is turned on after "Lokasi Saya" was already used.
+  useEffect(() => {
+    if (!mapReady) return;
+    const origin = getAutoEvacuationOrigin(userLocationRef.current, evacuationEnabled, simulationActive);
+    if (origin) triggerEvacRouteRef.current?.(origin.lng, origin.lat);
+  }, [mapReady, evacuationEnabled, simulationActive]);
+
   function changePerspective(nextIs3d: boolean) {
     const map = mapRef.current;
     if (!mapReady || !map) return;
@@ -2051,8 +2058,8 @@ export function MapLibreWorkspaceMap({
         aria-label={is3d ? "Kanvas peta 3D Jawa Barat. Seret untuk menggeser, klik kanan dan seret untuk memiringkan peta." : "Kanvas peta 2D Jawa Barat. Seret untuk menggeser peta."}
       />
 
-      {/* Subtle atmospheric sky rain curtain synced with simulation intensity (upper horizon only, pauses on simPaused). */}
-      {simAtmosphere.rainOpacity > 0 && !simPaused && (
+      {/* Subtle atmospheric sky rain curtain synced with simulation intensity (upper horizon only). */}
+      {simAtmosphere.rainOpacity > 0 && (
         <div
           className="gis-rain-curtain pointer-events-none absolute inset-x-0 top-0 z-1 h-[46%] transition-opacity duration-300"
           style={{ opacity: simAtmosphere.rainOpacity }}

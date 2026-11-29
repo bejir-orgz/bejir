@@ -6,6 +6,7 @@ const {
   buildAccuracyCirclePolygon,
   describeGeolocationError,
   formatUserLocationStatus,
+  getAutoEvacuationOrigin,
   isPointInWestJava,
 } = await import("./user-location.ts");
 
@@ -48,4 +49,15 @@ test("describeGeolocationError and formatUserLocationStatus produce clear Indone
     "map",
   );
   assert.match(outside, /di luar Jawa Barat/i);
+});
+
+test("getAutoEvacuationOrigin returns coordinates only when evacuation routing is active and user is inside West Java", () => {
+  const inside = { lat: -6.9175, lng: 107.6191, accuracyM: 25, insideWestJava: true, updatedAt: 1 };
+  const outside = { lat: -6.1754, lng: 106.8272, accuracyM: 25, insideWestJava: false, updatedAt: 2 };
+
+  assert.deepEqual(getAutoEvacuationOrigin(inside, true, false), { lng: 107.6191, lat: -6.9175 });
+  assert.equal(getAutoEvacuationOrigin(inside, false, false), null);
+  assert.equal(getAutoEvacuationOrigin(inside, true, true), null);
+  assert.equal(getAutoEvacuationOrigin(outside, true, false), null);
+  assert.equal(getAutoEvacuationOrigin(null, true, false), null);
 });

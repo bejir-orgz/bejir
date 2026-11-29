@@ -57,7 +57,6 @@ export function MapSimulationLayer({
   mode,
   scope,
   params,
-  paused,
   selectedTarget,
   evacuationSites,
   safeEvacRequestNonce,
@@ -72,7 +71,6 @@ export function MapSimulationLayer({
   mode: SimulationMode;
   scope: SimulationScope;
   params: SimulationParams;
-  paused: boolean;
   selectedTarget: { regencyId: number; districtId: number | null; point: { lat: number; lng: number } | null } | null;
   evacuationSites: EvacuationSite[];
   safeEvacRequestNonce: number;
@@ -450,7 +448,7 @@ export function MapSimulationLayer({
     const seeds: DebrisSeed[] = [];
     const particles: DebrisParticle[] = [];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const animateMotion = !reduced && !paused;
+    const animateMotion = !reduced;
 
     const syncCanvasSize = () => {
       const size = map.getSize();
@@ -585,7 +583,7 @@ export function MapSimulationLayer({
       if (displayCanvas.parentElement) displayCanvas.remove();
       void container;
     };
-  }, [map, pack, resolved, mode, params, paused]);
+  }, [map, pack, resolved, mode, params]);
 
   // Draw dashed green guide to nearest safe evacuation site when requested in 2D Klasik mode.
   useEffect(() => {

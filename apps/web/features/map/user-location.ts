@@ -104,6 +104,15 @@ export function formatUserLocationStatus(location: UserLocation, intent: "map" |
     : `Lokasi aktual terdeteksi (±${acc} m).`;
 }
 
+export function getAutoEvacuationOrigin(
+  userLocation: UserLocation | null | undefined,
+  evacuationEnabled: boolean,
+  simulationActive: boolean,
+): { lng: number; lat: number } | null {
+  if (!evacuationEnabled || simulationActive || !userLocation?.insideWestJava) return null;
+  return { lng: userLocation.lng, lat: userLocation.lat };
+}
+
 /** Requests the user's current GPS coordinates from the browser Geolocation API. */
 export function requestBrowserLocation(): Promise<UserLocation> {
   return new Promise((resolve, reject) => {
