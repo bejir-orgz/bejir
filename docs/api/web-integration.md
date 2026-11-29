@@ -9,15 +9,15 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` and set the server-side `B
 
 All 36 documented live operations are available through the same-origin web gateway. Browser requests append the backend path to `/backend`. For example, `/backend/api/v1/flood/statistics` forwards through the existing validated gateway to `/api/v1/flood/statistics`. The API root is available at `/backend`. Next aggregation endpoints use `/backend/web/...` (for example `/backend/web/workspace/overview`) and are internally rewritten to their existing `/api/...` route handlers. This preserves aggregation, AI grounding, validation, timeouts, and bounded geometry responses. Legacy `/api/...` handlers remain available for compatibility; application browser requests use the `/backend` prefix. Server data loaders use the absolute server-only `BEJIR_API_URL`; they do not fetch the Next application itself during rendering or builds.
 
-| Group | Operations | Coverage |
-| --- | --- | --- |
-| Default | 1 GET | API root |
-| Geography | 9 GET | Catalog, provinces, regencies, districts, villages, detail and viewport boundaries |
-| Flood | 8 GET | Event types, event list and detail, impacts and statistics |
-| Spatial Analysis | 9 GET | District and regency rainfall, hazard and exposure lists, record and district detail |
-| Evacuation | 4 GET, 1 POST | Sites, nearby sites, site detail, roads and routes |
-| Assistant | 1 POST | Chat |
-| Rivers | 3 GET | Filtered paginated segments, regional summaries and vector tiles |
+| Group            | Operations    | Coverage                                                                             |
+| ---------------- | ------------- | ------------------------------------------------------------------------------------ |
+| Default          | 1 GET         | API root                                                                             |
+| Geography        | 9 GET         | Catalog, provinces, regencies, districts, villages, detail and viewport boundaries   |
+| Flood            | 8 GET         | Event types, event list and detail, impacts and statistics                           |
+| Spatial Analysis | 9 GET         | District and regency rainfall, hazard and exposure lists, record and district detail |
+| Evacuation       | 4 GET, 1 POST | Sites, nearby sites, site detail, roads and routes                                   |
+| Assistant        | 1 POST        | Chat                                                                                 |
+| Rivers           | 3 GET         | Filtered paginated segments, regional summaries and vector tiles                     |
 
 Only paths and methods from the snapshot are forwarded. Requests preserve query filters and backend response statuses. JSON request bodies and typed responses are checked against their documented schemas. The gateway streams MVT responses as binary. Backend 5xx details are replaced with a generic message. Most GET success responses currently have an empty OpenAPI schema, so their response structure is checked by the consuming feature where needed.
 
@@ -92,7 +92,12 @@ ordered by `shape_length` descending (then `id`), so a truncated province-wide
 page shows the largest rivers first instead of a contiguous id range.
 `GET /api/v1/rivers/summary` returns one `{regency_id, regency_name, total}`
 row per regency/city without geometry; totals use the same exact boundary
-intersection and are static for a dataset, so they can be cached. Geometry type is not stable within a simplified page:
+intersection and are static for a dataset, so they can be cached. The endpoint
+reads the precomputed `core.river_regency_summary` materialized view when it
+exists (migration `007`); refresh it with `REFRESH MATERIALIZED VIEW
+CONCURRENTLY core.river_regency_summary` after river or boundary imports.
+Without the view it falls back to the live tiled query. Register the new
+operation in the web gateway/OpenAPI snapshot before browser use. Geometry type is not stable within a simplified page:
 the source `core.rivers` column is `MULTILINESTRINGZ`, but
 `ST_SimplifyPreserveTopology` turns a single-part MultiLineString into a
 LineString. A page with `simplify_m > 0` therefore mixes `LineString` and
@@ -109,7 +114,6 @@ segments rather than unique named waterways.
 
 - AI answers remain Markdown strings in the API contract. The web requests Markdown formatting and renders replies with react-markdown and remark-gfm (headings, emphasis, lists, links, tables, and code). Raw HTML is skipped, default safe URL handling is retained, and Markdown images render their alt text without fetching remote images. Errors and user messages remain plain text; tables and code blocks can scroll horizontally in the sidebar.
 
-
 ### Monthly rainfall classification
 
 The page uses district monthly observations and their API-provided year,
@@ -124,13 +128,11 @@ The current all-year source contains 82,764 rows (~10 MB). Existing cached page 
 
 Overview, Analysis, Flood History and Rainfall card captions use `(current - previous) / previous * 100`, formatted as e.g. `-61% dari tahun sebelumnya`. Unavailable values or a zero previous baseline display an em dash. Comparisons retain the same region selection. Overview shifts each selected date back one year (29 February clamps to 28 February); initial historical values still cover only the current Jakarta calendar year. Prior-year requests run in parallel and do not enter current totals. Analysis reuses its existing prior-year statistics. Flood History reads prior-year `/flood/impacts` once and joins its regency house totals to existing previous event counts; failure only removes the house comparison. Rainfall compares dated observations from the same scope; undated rainfall cannot have a year comparison. No percentage is fabricated for missing dataset years.
 
-
 ### Browser payload and on-demand modules
 
 Rainfall observations now stay on the Next server. `buildRainfallView` reuses the existing regional filters, pixel weighting, class mode and year comparisons, and sends only the card snapshot, twelve chart points and the displayed regional table values. The initial page defaults to the latest year. Changing either summary scope or table scope requests a new small view from `POST /api/rainfall` (form-encoded filters, 200 KB request limit); POST avoids URL-length limits for hierarchical selections and performs no data writes. Summary and table filters remain independent. Queries are debounced 200 ms and superseded browser requests are aborted. The response key prevents stale results appearing under a newer filter. Upstream rainfall responses retain the existing per-regency five-minute cache.
 
 Measured locally on 19 November 2026, the uncompressed rainfall HTML/RSC response fell from 12,885,901 to 113,445 bytes (99.1% reduction). The default filter response is 7,763 bytes and includes no district-month observations. These measure data/HTML payloads, not total JS, fonts or map tiles, and development timings do not establish production latency. AI and Markdown modules load on the map only after the AI tab is first opened; the mounted chat remains preserved during subsequent tab switches.
-
 
 ### Annual rainfall legend thresholds (19 November 2026)
 
@@ -138,12 +140,12 @@ Source: threshold table supplied by the backend engineer through the user.
 These apply to annual mean_hujan_mm (mm/year), not to individual hujan_mm monthly observations.
 The source-dataset observed minimum/maximum are not the class thresholds.
 
-| Class | Label | Annual threshold (mm/year) |
-| --- | --- | --- |
-| 1 | Sangat Rendah | < 2500 |
-| 2 | Rendah | >= 2500 and < 3000 |
-| 3 | Sedang | >= 3000 and < 3400 |
-| 4 | Tinggi | >= 3400 and < 3900 |
-| 5 | Sangat Tinggi | >= 3900 |
+| Class | Label         | Annual threshold (mm/year) |
+| ----- | ------------- | -------------------------- |
+| 1     | Sangat Rendah | < 2500                     |
+| 2     | Rendah        | >= 2500 and < 3000         |
+| 3     | Sedang        | >= 3000 and < 3400         |
+| 4     | Tinggi        | >= 3400 and < 3900         |
+| 5     | Sangat Tinggi | >= 3900                    |
 
 The rainfall legend now displays these ranges with mm/tahun units. Read-only validation against all 620 district records with known mean/class in the repository classification CSV found zero mismatches. Monthly-response labels are joined from the district classification table by the backend; the frontend retains those labels and the approved regional weighted mode. It does not classify the displayed monthly mean against annual thresholds. Since threshold metadata is not exposed by the live API, future method changes require updating this documented specification and its legend values.

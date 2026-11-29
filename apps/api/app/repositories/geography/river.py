@@ -1,6 +1,6 @@
 import json
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import Select, func, select, text, text
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -121,6 +121,19 @@ class RiverRepository:
     @staticmethod
     def get_regency_summary(db: Session) -> list[dict]:
         """River segment count intersecting each regency boundary."""
+        # Prefer the materialized summary (migration 007) so this static
+        # aggregate is read instead of recomputing the spatial join per request.
+        if db.get_bind().dialect.name == "postgresql":
+            if db.scalar(
+                text("SELECT to_regclass('core.river_regency_summary')")
+            ) is not None:
+                rows = db.execute(text(
+                    "SELECT regency_id, regency_name, total "
+                    "FROM core.river_regency_summary ORDER BY regency_id"
+                )).mappings().all()
+                if rows:
+                    return [dict(row) for row in rows]
+
         tiles = (
             select(
                 Regency.id.label("regency_id"),
