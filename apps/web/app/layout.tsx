@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
 import { RegionSelectionProvider } from "@/features/regions/region-selection";
-import { getCatalog } from "@/features/geography/catalog";
+import { getCatalog, type Catalog } from "@/features/geography/catalog";
 import { Scrollbar } from "@/components/ui/scrollbar";
 
 const googleSans = Google_Sans_Flex({
@@ -20,7 +20,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const catalog = await getCatalog();
+  let catalog: Catalog;
+  try {
+    catalog = await getCatalog();
+  } catch {
+    catalog = { regencies: [], districts: [] };
+  }
   return (
     <Scrollbar asChild>
       <html
